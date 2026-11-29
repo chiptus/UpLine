@@ -70,6 +70,32 @@ describe("computeDateChanges", () => {
     expect(changes[1].position).toBeCloseTo(90 * PX_PER_MINUTE);
   });
 
+  it("starts the date at the first valid instant when local midnight is skipped", () => {
+    // America/Santiago 2026-09-06: clocks jump 23:59 -> 01:00 (04:00Z).
+    const timeSlots = [
+      new Date("2026-09-06T02:20:00Z"),
+      new Date("2026-09-06T03:20:00Z"),
+      new Date("2026-09-06T04:20:00Z"),
+    ];
+
+    const changes = computeDateChanges(timeSlots, "America/Santiago");
+
+    expect(changes[1].position).toBeCloseTo(100 * PX_PER_MINUTE);
+  });
+
+  it("starts the date at the first occurrence when local midnight repeats", () => {
+    // Asia/Amman 2021-10-29: 00:00 -> 23:00 on the 28th, so midnight happens
+    // at 21:00Z and again at 22:00Z. The date starts at the first.
+    const timeSlots = [
+      new Date("2021-10-28T20:20:00Z"),
+      new Date("2021-10-28T21:20:00Z"),
+    ];
+
+    const changes = computeDateChanges(timeSlots, "Asia/Amman");
+
+    expect(changes[1].position).toBeCloseTo(40 * PX_PER_MINUTE);
+  });
+
   it("respects the given timezone when detecting the day boundary", () => {
     // 21:30 UTC on 07-01 is already 07-02 in a UTC+2 (Berlin summer) zone.
     const timeSlots = [

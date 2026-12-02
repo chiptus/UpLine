@@ -29,26 +29,35 @@ export function EditionHero({
       <h1 className="text-2xl md:text-4xl font-bold text-foreground tracking-tight">
         {title}
       </h1>
-      <LiveIndicator />
+      <PhaseIndicator />
     </div>
   );
 }
 
-function LiveIndicator() {
-  const { phase } = useFestivalPhase();
-  if (phase !== "live") return null;
+function PhaseIndicator() {
+  const { phase, statusText } = useFestivalPhase();
+
+  if (phase === "live") {
+    return (
+      <span
+        role="status"
+        className="flex items-center gap-1.5 text-sm text-live-foreground"
+        aria-label="Festival is live now"
+      >
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 shrink-0 rounded-full bg-live animate-pulse"
+        />
+        Live
+      </span>
+    );
+  }
+
+  if (!statusText) return null;
 
   return (
-    <span
-      role="status"
-      className="flex items-center gap-1.5 text-sm text-live-foreground"
-      aria-label="Festival is live now"
-    >
-      <span
-        aria-hidden="true"
-        className="h-2 w-2 shrink-0 rounded-full bg-live animate-pulse"
-      />
-      Live
+    <span role="status" className="text-sm text-muted-foreground">
+      {statusText}
     </span>
   );
 }

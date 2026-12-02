@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getEffectiveFestivalPhase,
   getFestivalPhase,
+  getPhaseStatusText,
   phaseInputFromEdition,
   type FestivalPhase,
   type FestivalPhaseInput,
@@ -218,5 +219,87 @@ describe("phaseInputFromEdition", () => {
         now: NOW,
       }).override,
     ).toBeNull();
+  });
+});
+
+describe("getPhaseStatusText", () => {
+  const NOW = new Date("2026-08-01T12:00:00Z");
+  const base = { startDate: "2026-08-10", timezone: TZ };
+
+  it("says the schedule is coming for pre-schedule", () => {
+    expect(
+      getPhaseStatusText({ ...base, phase: "pre-schedule", now: NOW }),
+    ).toBe("Schedule soon");
+  });
+
+  it("counts days to go in planning", () => {
+    expect(
+      getPhaseStatusText({
+        ...base,
+        phase: "planning",
+        now: new Date("2026-08-01T12:00:00Z"),
+      }),
+    ).toBe("9 days to go");
+  });
+
+  it("uses the singular for one day", () => {
+    expect(
+      getPhaseStatusText({
+        ...base,
+        phase: "planning",
+        now: new Date("2026-08-09T12:00:00Z"),
+      }),
+    ).toBe("1 day to go");
+  });
+
+  it("says starts today at zero days", () => {
+    expect(
+      getPhaseStatusText({
+        ...base,
+        phase: "planning",
+        now: new Date("2026-08-10T12:00:00Z"),
+      }),
+    ).toBe("Starts today");
+  });
+
+  it("reads the day in the festival timezone, not UTC", () => {
+    // 23:30Z Aug 9 is already Aug 10 in Lisbon (UTC+1).
+    expect(
+      getPhaseStatusText({
+        ...base,
+        phase: "planning",
+        now: new Date("2026-08-09T23:30:00Z"),
+      }),
+    ).toBe("Starts today");
+  });
+
+  it("reads the day in a timezone west of UTC", () => {
+    // 03:00Z Aug 10 is still Aug 9 in Los Angeles (UTC-7).
+    expect(
+      getPhaseStatusText({
+        phase: "planning",
+        startDate: "2026-08-10",
+        timezone: "America/Los_Angeles",
+        now: new Date("2026-08-10T03:00:00Z"),
+      }),
+    ).toBe("1 day to go");
+  });
+
+  it("renders nothing without a start date", () => {
+    expect(
+      getPhaseStatusText({
+        ...base,
+        startDate: null,
+        phase: "planning",
+        now: NOW,
+      }),
+    ).toBeNull();
+  });
+
+  it("renders nothing for post-festival and live", () => {
+    expect(
+      getPhaseStatusText({ ...base, phase: "post-festival", now: NOW }),
+    ).toBeNull();
+    expect(getPhaseStatusText({ ...base, phase: "live", now: NOW })).toBeNull();
   });
 });

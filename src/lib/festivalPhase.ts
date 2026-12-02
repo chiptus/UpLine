@@ -1,4 +1,11 @@
-import { addDays, format, isValid, parseISO } from "date-fns";
+import {
+  addDays,
+  differenceInCalendarDays,
+  format,
+  isValid,
+  parseISO,
+} from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
 import { convertLocalTimeToUTC } from "@/lib/timeUtils";
 import type { RevealLevel } from "@/lib/scheduleReveal";
 
@@ -52,6 +59,35 @@ export function getFestivalPhase({
   if (!liveEnd || now.getTime() <= liveEnd.getTime()) return "live";
 
   return "post-festival";
+}
+
+/**
+ * Compact non-live status copy for the edition identity row. Day counts are
+ * calendar days in the festival timezone, never the viewer's, so the count
+ * flips at the festival's midnight. Null means "render nothing".
+ */
+export function getPhaseStatusText({
+  phase,
+  startDate,
+  timezone,
+  now,
+}: {
+  phase: FestivalPhase;
+  startDate: string | null;
+  timezone: string;
+  now: Date;
+}): string | null {
+  if (phase === "pre-schedule") return "Schedule soon";
+  if (phase !== "planning" || !startDate) return null;
+
+  const start = parseISO(startDate);
+  if (!isValid(start)) return null;
+
+  const today = parseISO(formatInTimeZone(now, timezone, "yyyy-MM-dd"));
+  const days = differenceInCalendarDays(start, today);
+  if (days < 0) return null;
+  if (days === 0) return "Starts today";
+  return days === 1 ? "1 day to go" : `${days} days to go`;
 }
 
 /**

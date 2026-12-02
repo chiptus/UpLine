@@ -1,3 +1,4 @@
+import { useNow } from "@/hooks/useNow";
 import { useRouteContext } from "@tanstack/react-router";
 import {
   type FestivalPhase,
@@ -14,7 +15,7 @@ export function useFestivalPhase(): {
     from: "/festivals/$festivalSlug/editions/$editionSlug",
   });
 
-  const now = new Date();
+  const now = useNow();
   const phase = getEffectiveFestivalPhase(
     phaseInputFromEdition({ edition, timezone: festival.timezone, now }),
   );

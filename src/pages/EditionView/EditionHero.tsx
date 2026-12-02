@@ -56,7 +56,11 @@ function PhaseIndicator() {
   if (!statusText) return null;
 
   return (
-    <span role="status" className="text-sm text-muted-foreground">
+    <span
+      role="status"
+      aria-label={`Festival status: ${statusText}`}
+      className="text-sm text-muted-foreground"
+    >
       {statusText}
     </span>
   );

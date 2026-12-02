@@ -273,6 +273,18 @@ describe("getPhaseStatusText", () => {
     ).toBe("Starts today");
   });
 
+  it("reads the day in a timezone west of UTC", () => {
+    // 03:00Z Aug 10 is still Aug 9 in Los Angeles (UTC-7).
+    expect(
+      getPhaseStatusText({
+        phase: "planning",
+        startDate: "2026-08-10",
+        timezone: "America/Los_Angeles",
+        now: new Date("2026-08-10T03:00:00Z"),
+      }),
+    ).toBe("1 day to go");
+  });
+
   it("renders nothing without a start date", () => {
     expect(
       getPhaseStatusText({

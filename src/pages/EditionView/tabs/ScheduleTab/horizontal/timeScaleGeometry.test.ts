@@ -44,6 +44,58 @@ describe("computeDateChanges", () => {
     expect(computeDateChanges([], timezone)).toEqual([]);
   });
 
+  it("positions the boundary at local midnight even when slots are off the hour", () => {
+    // Slots are anchored to an earliest set at :20, so none lands on midnight.
+    const timeSlots = [
+      new Date("2024-07-01T22:20:00Z"),
+      new Date("2024-07-01T23:20:00Z"),
+      new Date("2024-07-02T00:20:00Z"),
+    ];
+
+    const changes = computeDateChanges(timeSlots, "UTC");
+
+    expect(changes[1].position).toBeCloseTo(100 * PX_PER_MINUTE);
+  });
+
+  it("positions the boundary at local midnight in a half-hour-offset timezone", () => {
+    // Kolkata midnight 07-02 is 18:30Z on 07-01.
+    const timeSlots = [
+      new Date("2024-07-01T17:00:00Z"),
+      new Date("2024-07-01T18:00:00Z"),
+      new Date("2024-07-01T19:00:00Z"),
+    ];
+
+    const changes = computeDateChanges(timeSlots, "Asia/Kolkata");
+
+    expect(changes[1].position).toBeCloseTo(90 * PX_PER_MINUTE);
+  });
+
+  it("starts the date at the first valid instant when local midnight is skipped", () => {
+    // America/Santiago 2026-09-06: clocks jump 23:59 -> 01:00 (04:00Z).
+    const timeSlots = [
+      new Date("2026-09-06T02:20:00Z"),
+      new Date("2026-09-06T03:20:00Z"),
+      new Date("2026-09-06T04:20:00Z"),
+    ];
+
+    const changes = computeDateChanges(timeSlots, "America/Santiago");
+
+    expect(changes[1].position).toBeCloseTo(100 * PX_PER_MINUTE);
+  });
+
+  it("starts the date at the first occurrence when local midnight repeats", () => {
+    // Asia/Amman 2021-10-29: 00:00 -> 23:00 on the 28th, so midnight happens
+    // at 21:00Z and again at 22:00Z. The date starts at the first.
+    const timeSlots = [
+      new Date("2021-10-28T20:20:00Z"),
+      new Date("2021-10-28T21:20:00Z"),
+    ];
+
+    const changes = computeDateChanges(timeSlots, "Asia/Amman");
+
+    expect(changes[1].position).toBeCloseTo(40 * PX_PER_MINUTE);
+  });
+
   it("respects the given timezone when detecting the day boundary", () => {
     // 21:30 UTC on 07-01 is already 07-02 in a UTC+2 (Berlin summer) zone.
     const timeSlots = [

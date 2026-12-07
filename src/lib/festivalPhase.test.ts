@@ -226,12 +226,12 @@ describe("getCountdownText", () => {
   const NOW = new Date("2026-08-01T12:00:00Z");
   const base = { phase: "planning" as const, timezone: TZ, now: NOW };
 
-  it("counts days when the start is under 3 months away", () => {
+  it("counts days while the start is under 90 days away", () => {
     expect(getCountdownText({ ...base, startDate: "2026-08-10" })).toBe(
       "9 days to go",
     );
-    expect(getCountdownText({ ...base, startDate: "2026-10-31" })).toBe(
-      "91 days to go",
+    expect(getCountdownText({ ...base, startDate: "2026-10-29" })).toBe(
+      "89 days to go",
     );
   });
 
@@ -241,22 +241,39 @@ describe("getCountdownText", () => {
     );
   });
 
-  it("counts months from 3 months up to a year", () => {
-    expect(getCountdownText({ ...base, startDate: "2026-11-01" })).toBe(
+  it("switches to months at exactly 90 days", () => {
+    expect(getCountdownText({ ...base, startDate: "2026-10-30" })).toBe(
       "3 months to go",
     );
-    expect(getCountdownText({ ...base, startDate: "2027-07-31" })).toBe(
+    expect(getCountdownText({ ...base, startDate: "2027-06-30" })).toBe(
       "11 months to go",
     );
   });
 
-  it("counts whole years from a year out", () => {
+  it("switches to years from a year out", () => {
     expect(getCountdownText({ ...base, startDate: "2027-08-01" })).toBe(
       "1 year to go",
     );
     expect(getCountdownText({ ...base, startDate: "2028-12-01" })).toBe(
       "2 years to go",
     );
+  });
+
+  it("never shows a zero-unit label at leap-day and month-end boundaries", () => {
+    expect(
+      getCountdownText({
+        ...base,
+        now: new Date("2028-02-29T12:00:00Z"),
+        startDate: "2029-02-28",
+      }),
+    ).toBe("1 year to go");
+    expect(
+      getCountdownText({
+        ...base,
+        now: new Date("2027-01-31T12:00:00Z"),
+        startDate: "2027-04-30",
+      }),
+    ).toBe("89 days to go");
   });
 
   it("also counts down while the schedule is unrevealed", () => {

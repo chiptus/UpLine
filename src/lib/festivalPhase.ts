@@ -1,12 +1,8 @@
 import {
   addDays,
-  addMonths,
-  addYears,
   differenceInCalendarDays,
-  differenceInMonths,
-  differenceInYears,
   format,
-  isBefore,
+  formatDistanceStrict,
   isValid,
   parseISO,
 } from "date-fns";
@@ -66,6 +62,8 @@ export function getFestivalPhase({
   return "post-festival";
 }
 
+const DAYS_BEFORE_COARSE_COUNTDOWN = 90;
+
 /**
  * "N days/months/years to go" copy for the edition identity row, shown only
  * for upcoming editions with a start date. Calendar days are counted in the
@@ -92,14 +90,11 @@ export function getCountdownText({
   const days = differenceInCalendarDays(start, today);
   if (days <= 0) return null;
 
-  if (isBefore(start, addMonths(today, 3))) {
+  if (days < DAYS_BEFORE_COARSE_COUNTDOWN) {
     return days === 1 ? "1 day to go" : `${days} days to go`;
   }
-  if (isBefore(start, addYears(today, 1))) {
-    return `${differenceInMonths(start, today)} months to go`;
-  }
-  const years = differenceInYears(start, today);
-  return years === 1 ? "1 year to go" : `${years} years to go`;
+  // Floor so "3 months" never shows before three full months remain.
+  return `${formatDistanceStrict(today, start, { roundingMethod: "floor" })} to go`;
 }
 
 /**

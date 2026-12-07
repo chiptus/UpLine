@@ -35,7 +35,7 @@ export function EditionHero({
 }
 
 function PhaseIndicator() {
-  const { phase, statusText } = useFestivalPhase();
+  const { phase, countdownText } = useFestivalPhase();
 
   if (phase === "live") {
     return (
@@ -53,15 +53,15 @@ function PhaseIndicator() {
     );
   }
 
-  if (!statusText) return null;
+  if (!countdownText) return null;
 
   return (
     <span
       role="status"
-      aria-label={`Festival status: ${statusText}`}
+      aria-label={`Festival starts in ${countdownText.replace(" to go", "")}`}
       className="text-sm text-muted-foreground"
     >
-      {statusText}
+      {countdownText}
     </span>
   );
 }

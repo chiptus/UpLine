@@ -1,7 +1,12 @@
 import {
   addDays,
+  addMonths,
+  addYears,
   differenceInCalendarDays,
+  differenceInMonths,
+  differenceInYears,
   format,
+  isBefore,
   isValid,
   parseISO,
 } from "date-fns";
@@ -62,11 +67,12 @@ export function getFestivalPhase({
 }
 
 /**
- * Compact non-live status copy for the edition identity row. Day counts are
- * calendar days in the festival timezone, never the viewer's, so the count
- * flips at the festival's midnight. Null means "render nothing".
+ * "N days/months/years to go" copy for the edition identity row, shown only
+ * for upcoming editions with a start date. Calendar days are counted in the
+ * festival timezone, never the viewer's, so the count flips at the festival's
+ * midnight. Null means "render nothing".
  */
-export function getPhaseStatusText({
+export function getCountdownText({
   phase,
   startDate,
   timezone,
@@ -77,17 +83,23 @@ export function getPhaseStatusText({
   timezone: string;
   now: Date;
 }): string | null {
-  if (phase === "pre-schedule") return "Schedule soon";
-  if (phase !== "planning" || !startDate) return null;
+  if (phase === "live" || phase === "post-festival" || !startDate) return null;
 
   const start = parseISO(startDate);
   if (!isValid(start)) return null;
 
   const today = parseISO(formatInTimeZone(now, timezone, "yyyy-MM-dd"));
   const days = differenceInCalendarDays(start, today);
-  if (days < 0) return null;
-  if (days === 0) return "Starts today";
-  return days === 1 ? "1 day to go" : `${days} days to go`;
+  if (days <= 0) return null;
+
+  if (isBefore(start, addMonths(today, 3))) {
+    return days === 1 ? "1 day to go" : `${days} days to go`;
+  }
+  if (isBefore(start, addYears(today, 1))) {
+    return `${differenceInMonths(start, today)} months to go`;
+  }
+  const years = differenceInYears(start, today);
+  return years === 1 ? "1 year to go" : `${years} years to go`;
 }
 
 /**

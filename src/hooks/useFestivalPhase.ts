@@ -3,13 +3,13 @@ import { useRouteContext } from "@tanstack/react-router";
 import {
   type FestivalPhase,
   getEffectiveFestivalPhase,
-  getPhaseStatusText,
+  getCountdownText,
   phaseInputFromEdition,
 } from "@/lib/festivalPhase";
 
 export function useFestivalPhase(): {
   phase: FestivalPhase;
-  statusText: string | null;
+  countdownText: string | null;
 } {
   const { festival, edition } = useRouteContext({
     from: "/festivals/$festivalSlug/editions/$editionSlug",
@@ -19,12 +19,12 @@ export function useFestivalPhase(): {
   const phase = getEffectiveFestivalPhase(
     phaseInputFromEdition({ edition, timezone: festival.timezone, now }),
   );
-  const statusText = getPhaseStatusText({
+  const countdownText = getCountdownText({
     phase,
     startDate: edition.start_date ?? null,
     timezone: festival.timezone,
     now,
   });
 
-  return { phase, statusText };
+  return { phase, countdownText };
 }

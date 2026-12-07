@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getEffectiveFestivalPhase,
   getFestivalPhase,
+  getCountdownText,
   phaseInputFromEdition,
   type FestivalPhase,
   type FestivalPhaseInput,
@@ -217,6 +218,113 @@ describe("phaseInputFromEdition", () => {
         timezone: TZ,
         now: NOW,
       }).override,
+    ).toBeNull();
+  });
+});
+
+describe("getCountdownText", () => {
+  const NOW = new Date("2026-08-01T12:00:00Z");
+  const base = { phase: "planning" as const, timezone: TZ, now: NOW };
+
+  it("counts days while the start is under 90 days away", () => {
+    expect(getCountdownText({ ...base, startDate: "2026-08-10" })).toBe(
+      "9 days to go",
+    );
+    expect(getCountdownText({ ...base, startDate: "2026-10-29" })).toBe(
+      "89 days to go",
+    );
+  });
+
+  it("uses the singular for one day", () => {
+    expect(getCountdownText({ ...base, startDate: "2026-08-02" })).toBe(
+      "1 day to go",
+    );
+  });
+
+  it("switches to months at exactly 90 days", () => {
+    expect(getCountdownText({ ...base, startDate: "2026-10-30" })).toBe(
+      "3 months to go",
+    );
+    expect(getCountdownText({ ...base, startDate: "2027-06-30" })).toBe(
+      "11 months to go",
+    );
+  });
+
+  it("switches to years from a year out", () => {
+    expect(getCountdownText({ ...base, startDate: "2027-08-01" })).toBe(
+      "1 year to go",
+    );
+    expect(getCountdownText({ ...base, startDate: "2028-12-01" })).toBe(
+      "2 years to go",
+    );
+  });
+
+  it("never shows a zero-unit label at leap-day and month-end boundaries", () => {
+    expect(
+      getCountdownText({
+        ...base,
+        now: new Date("2028-02-29T12:00:00Z"),
+        startDate: "2029-02-28",
+      }),
+    ).toBe("1 year to go");
+    expect(
+      getCountdownText({
+        ...base,
+        now: new Date("2027-01-31T12:00:00Z"),
+        startDate: "2027-04-30",
+      }),
+    ).toBe("89 days to go");
+  });
+
+  it("also counts down while the schedule is unrevealed", () => {
+    expect(
+      getCountdownText({
+        ...base,
+        phase: "pre-schedule",
+        startDate: "2026-08-10",
+      }),
+    ).toBe("9 days to go");
+  });
+
+  it("reads the day in the festival timezone, not UTC", () => {
+    // 23:30Z Aug 9 is already Aug 10 in Lisbon (UTC+1).
+    expect(
+      getCountdownText({
+        ...base,
+        startDate: "2026-08-11",
+        now: new Date("2026-08-09T23:30:00Z"),
+      }),
+    ).toBe("1 day to go");
+  });
+
+  it("reads the day in a timezone west of UTC", () => {
+    // 03:00Z Aug 10 is still Aug 9 in Los Angeles (UTC-7).
+    expect(
+      getCountdownText({
+        ...base,
+        timezone: "America/Los_Angeles",
+        startDate: "2026-08-10",
+        now: new Date("2026-08-10T03:00:00Z"),
+      }),
+    ).toBe("1 day to go");
+  });
+
+  it("renders nothing without a usable or future start date", () => {
+    expect(getCountdownText({ ...base, startDate: null })).toBeNull();
+    expect(getCountdownText({ ...base, startDate: "not-a-date" })).toBeNull();
+    expect(getCountdownText({ ...base, startDate: "2026-08-01" })).toBeNull();
+  });
+
+  it("renders nothing for live and post-festival", () => {
+    expect(
+      getCountdownText({ ...base, phase: "live", startDate: "2026-08-10" }),
+    ).toBeNull();
+    expect(
+      getCountdownText({
+        ...base,
+        phase: "post-festival",
+        startDate: "2026-08-10",
+      }),
     ).toBeNull();
   });
 });

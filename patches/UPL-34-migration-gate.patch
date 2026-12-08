@@ -1,0 +1,82 @@
+From f6a692d7e1755c8e29c51107243d869ccc486ef6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 06:07:41 +0000
+Subject: [PATCH] ci(migrations): add always-reporting Migration gate check
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TL8Yq2DtpGZEo2kFQTWs8d
+---
+ .github/workflows/deploy-staging.yml | 43 ++++++++++++++++++++++------
+ 1 file changed, 34 insertions(+), 9 deletions(-)
+
+diff --git a/.github/workflows/deploy-staging.yml b/.github/workflows/deploy-staging.yml
+index 3c54667..ef58072 100644
+--- a/.github/workflows/deploy-staging.yml
++++ b/.github/workflows/deploy-staging.yml
+@@ -4,13 +4,6 @@ on:
+   pull_request:
+     branches: [main]
+     types: [opened, synchronize, reopened, labeled, unlabeled]
+-    paths:
+-      - "supabase/migrations/**"
+-      - "supabase/functions/**"
+-      - ".github/workflows/deploy-staging.yml"
+-      - ".github/workflows/_db_migrate.yml"
+-      - ".github/workflows/_regenerate_types.yml"
+-      - ".github/workflows/_deploy_edge_functions.yml"
+   workflow_dispatch: {}
+ 
+ permissions:
+@@ -22,8 +15,8 @@ jobs:
+     name: Resolve changes
+     runs-on: ubuntu-latest
+     outputs:
+-      migrations: ${{ steps.filter.outputs.migrations || 'true' }}
+-      functions: ${{ steps.filter.outputs.functions || 'true' }}
++      migrations: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.migrations == 'true' && 'true' || 'false' }}
++      functions: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.functions == 'true' && 'true' || 'false' }}
+     steps:
+       - uses: actions/checkout@v5
+ 
+@@ -105,6 +98,38 @@ jobs:
+       target: staging
+     secrets: inherit
+ 
++  # Single always-reporting check to mark required in branch protection: the
++  # jobs above are skipped on PRs that don't touch migrations, and a skipped
++  # required check would block merging forever.
++  migration-gate:
++    name: Migration gate
++    needs: [resolve, gate, check-lock, migrate]
++    if: always() && github.event_name == 'pull_request'
++    runs-on: ubuntu-latest
++    steps:
++      - name: Summarize the migration gate
++        env:
++          RESOLVE: ${{ needs.resolve.result }}
++          MIGRATIONS: ${{ needs.resolve.outputs.migrations }}
++          GATE: ${{ needs.gate.result }}
++          CHECK_LOCK: ${{ needs.check-lock.result }}
++          MIGRATE: ${{ needs.migrate.result }}
++        run: |
++          if [[ "$RESOLVE" != "success" ]]; then
++            echo "::error::Could not determine whether this PR touches migrations (resolve: $RESOLVE)."
++            exit 1
++          fi
++          if [[ "$MIGRATIONS" != "true" ]]; then
++            echo "No migrations touched; nothing to gate."
++            exit 0
++          fi
++          if [[ "$GATE" == "success" && "$CHECK_LOCK" == "success" && "$MIGRATE" == "success" ]]; then
++            echo "Staging label held, lock owned, and staging migration succeeded."
++            exit 0
++          fi
++          echo "::error::Migration gate failed (label gate: $GATE, lock check: $CHECK_LOCK, staging migrate: $MIGRATE)."
++          exit 1
++
+   comment:
+     name: Update PR comment
+     needs: [resolve, migrate, types, functions]
+-- 
+2.43.0
+

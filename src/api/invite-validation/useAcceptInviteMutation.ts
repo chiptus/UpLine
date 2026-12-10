@@ -12,6 +12,13 @@ export interface AcceptInviteResult extends InviteUsageResult {
   alreadyMember: boolean;
 }
 
+export function inviteFailureMessage(reason: string): string {
+  if (reason === "invite_already_used") {
+    return "You've already used this invite link. Ask for a new invite to rejoin the group.";
+  }
+  return reason;
+}
+
 async function acceptInvite({
   token,
   userId,
@@ -40,7 +47,7 @@ async function acceptInvite({
     return { ...result, alreadyMember: true };
   }
 
-  throw new Error(result.message);
+  throw new Error(inviteFailureMessage(result.message));
 }
 
 export function useAcceptInviteMutation() {

@@ -40,7 +40,7 @@ async function acceptInvite({
     return { ...result, alreadyMember: true };
   }
 
-  throw new Error(result.message);
+  throw new Error(inviteFailureMessage(result.message));
 }
 
 export function useAcceptInviteMutation() {
@@ -54,4 +54,11 @@ export function useAcceptInviteMutation() {
       }
     },
   });
+}
+
+export function inviteFailureMessage(reason: string): string {
+  if (reason === "invite_already_used") {
+    return "You've already used this invite link. Ask for a new invite to rejoin the group.";
+  }
+  return reason;
 }

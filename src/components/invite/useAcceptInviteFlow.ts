@@ -14,13 +14,14 @@ export function useAcceptInviteFlow(
 
   const inviteQuery = useInviteValidationQuery(inviteToken);
   const acceptMutation = useAcceptInviteMutation();
+  const { mutate: acceptInvite } = acceptMutation;
   const attemptedTokenRef = useRef<string | null>(null);
 
   const runAccept = useCallback(
     (currentUserId: string) => {
       attemptedTokenRef.current = inviteToken;
       const groupName = inviteQuery.data?.group_name;
-      acceptMutation.mutate(
+      acceptInvite(
         { token: inviteToken, userId: currentUserId },
         {
           onSuccess: (result) => {
@@ -33,13 +34,14 @@ export function useAcceptInviteFlow(
             navigate({ to: redirect || "/", replace: true });
           },
           onError: (error) => {
+            // Keep the attempt marker: clearing it re-arms the auto-submit
+            // effect and loops on terminal rejections. Retry goes via runAccept.
             console.error("Failed to accept invite", error);
-            attemptedTokenRef.current = null;
           },
         },
       );
     },
-    [inviteToken, acceptMutation, navigate, redirect, toast, inviteQuery.data],
+    [inviteToken, acceptInvite, navigate, redirect, toast, inviteQuery.data],
   );
 
   useEffect(() => {

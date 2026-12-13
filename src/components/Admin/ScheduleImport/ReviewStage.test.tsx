@@ -67,6 +67,16 @@ describe("ReviewStage", () => {
     );
   });
 
+  it("keeps committing blocked when the re-diff fails", async () => {
+    vi.mocked(callDiffSchedule).mockRejectedValue(new Error("boom"));
+    renderStage();
+
+    await userEvent.click(screen.getByText("remap"));
+
+    await waitFor(() => expect(callDiffSchedule).toHaveBeenCalled());
+    expect(screen.getByTestId("can-commit")).toHaveTextContent("false");
+  });
+
   it("blocks committing while the re-diff is in flight", async () => {
     vi.mocked(callDiffSchedule).mockReturnValue(new Promise(() => {}));
     renderStage();

@@ -43,6 +43,9 @@ export function ReviewStage({
   const stagesQuery = useStagesByEditionQuery(festivalEditionId);
   const dbStages = stagesQuery.data ?? [];
   const [diff, setDiff] = useState(initialDiff);
+  // True from a stage answer until its re-diff lands, so a failed re-diff can't
+  // leave a stale (guess-matched) diff committable.
+  const [diffStale, setDiffStale] = useState(false);
 
   const [stageMismatchResolutions, setStageMismatchResolutions] = useState<
     Record<string, StageMismatchResolution>
@@ -91,6 +94,7 @@ export function ReviewStage({
 
   const canCommit =
     !rediffMutation.isPending &&
+    !diffStale &&
     diff.conflicts.stageNameMismatches.every(
       (m) => stageMismatchResolutions[m.csvValue] != null,
     );
@@ -99,9 +103,26 @@ export function ReviewStage({
     csvValue: string,
     resolution: StageMismatchResolution,
   ) {
+    if (stagesQuery.data == null) return;
     const next = { ...stageMismatchResolutions, [csvValue]: resolution };
     setStageMismatchResolutions(next);
-    rediffMutation.mutate(next, { onSuccess: setDiff });
+    setDiffStale(true);
+    rediffMutation.mutate(next, {
+      onSuccess: (fresh) => {
+        setDiff(fresh);
+        setDiffStale(false);
+        // A re-diff can move sets between matched and orphaned; drop answers
+        // for sets that are no longer orphans.
+        const orphanIds = new Set(
+          fresh.conflicts.orphanedSets.map((s) => s.id),
+        );
+        setOrphanResolutions((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).filter(([id]) => orphanIds.has(id)),
+          ),
+        );
+      },
+    });
   }
 
   return (

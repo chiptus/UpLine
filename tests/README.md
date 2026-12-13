@@ -277,3 +277,13 @@ Tests automatically capture screenshots on failure in `tests/screenshots/`
 
 - [Playwright Documentation](https://playwright.dev/)
 - [Testing Best Practices](https://playwright.dev/docs/best-practices)
+
+## Running e2e against a remote test project
+
+Point the suite at a dedicated Supabase test project (never a project with real data):
+
+- `TEST_SUPABASE_URL`, `TEST_SUPABASE_SERVICE_ROLE_KEY`: the project URL and its service-role key.
+- `TEST_SUPABASE_PROJECT_REF`: the project ref (URL subdomain). Required for any non-local URL; cleanup refuses to run without a match.
+- `PLAYWRIGHT_BASE_URL`: the app origin, used as the magic-link redirect.
+
+Remote sign-in mints a magic link with the service-role client instead of reading an OTP from Mailpit. Specs that create artists or sets import `test` from `tests/e2e/fixtures/e2eData.ts`; rows are namespaced per test and deleted afterwards, and global setup sweeps `e2e-`-prefixed leftovers from crashed runs.

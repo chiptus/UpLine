@@ -78,6 +78,11 @@ export type StageMismatchResolution =
   | { action: "map"; dbStageName: string }
   | { action: "create" };
 
+/** Wire shape of a stage answer sent back to diff-schedule so matching honors it. */
+export type StageChoice =
+  | { action: "map"; dbStageId: string }
+  | { action: "create" };
+
 export type OrphanResolution = "archive" | "keep";
 
 const EDITION_CHANGED_ERROR_PREFIX = "edition_changed_since_analyse:";

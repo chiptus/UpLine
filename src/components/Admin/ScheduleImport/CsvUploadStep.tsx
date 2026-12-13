@@ -11,7 +11,7 @@ import { CsvDropZone } from "./CsvDropZone";
 type Props = {
   festivalEditionId: string;
   defaultTimezone?: string | undefined;
-  onDiffReady: (diff: DiffResult, timezone: string) => void;
+  onDiffReady: (diff: DiffResult, timezone: string, rows: CsvRow[]) => void;
 };
 
 export function CsvUploadStep({
@@ -26,7 +26,7 @@ export function CsvUploadStep({
   const analyseMutation = useMutation({
     mutationFn: (rows: CsvRow[]) =>
       callDiffSchedule(festivalEditionId, timezone, rows),
-    onSuccess: (diff) => onDiffReady(diff, timezone),
+    onSuccess: (diff, rows) => onDiffReady(diff, timezone, rows),
   });
 
   const rows = readFileMutation.data ?? [];

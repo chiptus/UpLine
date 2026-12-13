@@ -190,9 +190,8 @@ export function findMatchingArtistlessSet(
 /**
  * The stage id to compare candidates against before the user has resolved
  * the row's stage: a mismatch stands in with its closest DB stage, a
- * new/absent stage pins no stage. Known limitation (#447): if the user
- * later maps a mismatch to a different stage, the set was already chosen
- * with this guess and the commit only rewrites stageName.
+ * new/absent stage pins no stage. Only reached for a mismatch the user has
+ * not answered yet; computeDiff substitutes the user's choice once known.
  */
 function provisionalStageId(stage: StageResolution): string | null {
   switch (stage.kind) {

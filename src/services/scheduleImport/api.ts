@@ -8,16 +8,18 @@ import {
   type CommitResult,
   type CsvRow,
   type DiffResult,
+  type StageChoice,
 } from "./types";
 
 export async function callDiffSchedule(
   festivalEditionId: string,
   timezone: string,
   rows: CsvRow[],
+  stageChoices: Record<string, StageChoice> = {},
 ): Promise<DiffResult> {
   return invokeEdgeFunction(
     "diff-schedule",
-    { festivalEditionId, timezone, rows },
+    { festivalEditionId, timezone, rows, stageChoices },
     diffResultSchema,
   );
 }

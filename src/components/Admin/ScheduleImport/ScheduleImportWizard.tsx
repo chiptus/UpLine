@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type CommitResult,
+  type CsvRow,
   type DiffResult,
 } from "@/services/scheduleImport/types";
 import type { RevealLevel } from "@/lib/scheduleReveal";
@@ -17,7 +18,7 @@ type Props = {
 
 type WizardState =
   | { step: "upload" }
-  | { step: "review"; diff: DiffResult; timezone: string }
+  | { step: "review"; diff: DiffResult; timezone: string; rows: CsvRow[] }
   | { step: "result"; result: CommitResult };
 
 export function ScheduleImportWizard({
@@ -41,8 +42,8 @@ export function ScheduleImportWizard({
           <CsvUploadStep
             festivalEditionId={festivalEditionId}
             defaultTimezone={defaultTimezone}
-            onDiffReady={(diff, timezone) =>
-              setState({ step: "review", diff, timezone })
+            onDiffReady={(diff, timezone, rows) =>
+              setState({ step: "review", diff, timezone, rows })
             }
           />
         </CardContent>
@@ -54,7 +55,8 @@ export function ScheduleImportWizard({
     return (
       <ReviewStage
         festivalEditionId={festivalEditionId}
-        diff={state.diff}
+        initialDiff={state.diff}
+        rows={state.rows}
         timezone={state.timezone}
         currentRevealLevel={currentRevealLevel}
         onCommitted={(result) => setState({ step: "result", result })}

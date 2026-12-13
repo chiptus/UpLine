@@ -17,6 +17,7 @@ import type {
   DiffPlan,
   SetPayload,
   SetStatus,
+  StageChoice,
 } from "./types.ts";
 
 export function computeDiff(
@@ -25,6 +26,7 @@ export function computeDiff(
   dbSets: DbSet[],
   dbArtists: DbArtist[],
   timezone: string,
+  stageChoices: Record<string, StageChoice> = {},
 ): DiffPlan {
   const indexes = buildIndexes(dbStages, dbSets, dbArtists);
   const state = createState();
@@ -43,7 +45,12 @@ export function computeDiff(
 
     const name = row.setName?.trim() || row.artists.join(" b2b ");
 
-    const matchContext = { stage, date: row.date, timezone, name };
+    const matchContext = {
+      stage: applyStageChoice(stage, stageChoices, indexes.stageById),
+      date: row.date,
+      timezone,
+      name,
+    };
     const matched =
       row.artists.length === 0
         ? findMatchingArtistlessSet(
@@ -209,4 +216,25 @@ function applyStageResolution(
     case "none":
       return { id: null, name: null };
   }
+}
+
+/**
+ * Matching must follow the user's answer for a fuzzy stage, not the closest
+ * guess — the commit only rewrites stageName, so a set picked off the guess
+ * can't be corrected afterwards. The mismatch itself is still reported so the
+ * review UI keeps showing the choice.
+ */
+function applyStageChoice(
+  stage: StageResolution,
+  choices: Record<string, StageChoice>,
+  stageById: Map<string, DbStage>,
+): StageResolution {
+  if (stage.kind !== "mismatch") return stage;
+  const choice = choices[stage.resolvedName];
+  if (!choice) return stage;
+  if (choice.action === "create") {
+    return { kind: "new", resolvedName: stage.resolvedName };
+  }
+  const chosen = stageById.get(choice.dbStageId);
+  return chosen ? { kind: "exact", id: chosen.id, name: chosen.name } : stage;
 }

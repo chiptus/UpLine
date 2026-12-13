@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { buildCommitPayload } from "@/services/scheduleImport/buildCommitPayload";
-import { callCommitSchedule } from "@/services/scheduleImport/api";
+import {
+  callCommitSchedule,
+  callDiffSchedule,
+} from "@/services/scheduleImport/api";
 import {
   type CommitResult,
+  type CsvRow,
   type DiffResult,
   type OrphanResolution,
+  type StageChoice,
   type StageMismatchResolution,
 } from "@/services/scheduleImport/types";
 import { artistsKeys } from "@/api/artists/types";
@@ -17,7 +22,8 @@ import { DiffReviewStep } from "./DiffReviewStep";
 
 type Props = {
   festivalEditionId: string;
-  diff: DiffResult;
+  initialDiff: DiffResult;
+  rows: CsvRow[];
   timezone: string;
   currentRevealLevel: RevealLevel;
   onCommitted: (result: CommitResult) => void;
@@ -26,7 +32,8 @@ type Props = {
 
 export function ReviewStage({
   festivalEditionId,
-  diff,
+  initialDiff,
+  rows,
   timezone,
   currentRevealLevel,
   onCommitted,
@@ -34,6 +41,8 @@ export function ReviewStage({
 }: Props) {
   const queryClient = useQueryClient();
   const stagesQuery = useStagesByEditionQuery(festivalEditionId);
+  const dbStages = stagesQuery.data ?? [];
+  const [diff, setDiff] = useState(initialDiff);
 
   const [stageMismatchResolutions, setStageMismatchResolutions] = useState<
     Record<string, StageMismatchResolution>
@@ -48,6 +57,18 @@ export function ReviewStage({
   const [orphanResolutions, setOrphanResolutions] = useState<
     Record<string, OrphanResolution>
   >({});
+
+  // Artist-less sets are matched inside the diff, so a changed stage answer
+  // needs a fresh diff — the commit payload can only rewrite stageName.
+  const rediffMutation = useMutation({
+    mutationFn: (resolutions: Record<string, StageMismatchResolution>) =>
+      callDiffSchedule(
+        festivalEditionId,
+        timezone,
+        rows,
+        toStageChoices(resolutions, dbStages),
+      ),
+  });
 
   const commitMutation = useMutation({
     mutationFn: () => {
@@ -68,32 +89,56 @@ export function ReviewStage({
     },
   });
 
-  const canCommit = diff.conflicts.stageNameMismatches.every(
-    (m) => stageMismatchResolutions[m.csvValue] != null,
-  );
+  const canCommit =
+    !rediffMutation.isPending &&
+    diff.conflicts.stageNameMismatches.every(
+      (m) => stageMismatchResolutions[m.csvValue] != null,
+    );
+
+  function handleStageMismatchChange(
+    csvValue: string,
+    resolution: StageMismatchResolution,
+  ) {
+    const next = { ...stageMismatchResolutions, [csvValue]: resolution };
+    setStageMismatchResolutions(next);
+    rediffMutation.mutate(next, { onSuccess: setDiff });
+  }
 
   return (
     <DiffReviewStep
       diff={diff}
       timezone={timezone}
-      dbStages={stagesQuery.data ?? []}
+      dbStages={dbStages}
       stageMismatchResolutions={stageMismatchResolutions}
       orphanResolutions={orphanResolutions}
-      onStageMismatchChange={(csvValue, resolution) =>
-        setStageMismatchResolutions((prev) => ({
-          ...prev,
-          [csvValue]: resolution,
-        }))
-      }
+      onStageMismatchChange={handleStageMismatchChange}
       onOrphanChange={(setId, resolution) =>
         setOrphanResolutions((prev) => ({ ...prev, [setId]: resolution }))
       }
       onCommit={() => commitMutation.mutate()}
       onReset={onReset}
       committing={commitMutation.isPending}
-      commitError={commitMutation.error?.message ?? null}
+      commitError={
+        commitMutation.error?.message ?? rediffMutation.error?.message ?? null
+      }
       canCommit={canCommit}
       currentRevealLevel={currentRevealLevel}
     />
   );
+}
+
+function toStageChoices(
+  resolutions: Record<string, StageMismatchResolution>,
+  dbStages: { id: string; name: string }[],
+): Record<string, StageChoice> {
+  const choices: Record<string, StageChoice> = {};
+  for (const [csvValue, resolution] of Object.entries(resolutions)) {
+    if (resolution.action === "create") {
+      choices[csvValue] = { action: "create" };
+      continue;
+    }
+    const stage = dbStages.find((s) => s.name === resolution.dbStageName);
+    if (stage) choices[csvValue] = { action: "map", dbStageId: stage.id };
+  }
+  return choices;
 }

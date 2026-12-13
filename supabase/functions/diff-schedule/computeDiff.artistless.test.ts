@@ -221,7 +221,7 @@ Deno.test(
   },
 );
 
-// Pins the provisional closest-stage behavior; see #447 for its limit.
+// Pins the provisional closest-stage behavior used until the user answers.
 Deno.test(
   "mismatched stage matches artist-less sets via its closest stage",
   () => {
@@ -241,15 +241,9 @@ Deno.test(
   },
 );
 
-// Executable marker for #447: un-ignore once artist-less matching honors the
-// user's stage-mismatch resolution instead of the closest-match guess pinned
-// above. Encodes the conservative outcome (don't pick between staged
-// candidates while the mismatch is unresolved); adjust it if #447 settles on
-// passing resolutions into the diff instead.
-Deno.test({
-  name: "unresolved stage mismatch defers artist-less set selection (#447)",
-  ignore: true,
-  fn() {
+Deno.test(
+  "mapping a mismatch to a different stage picks that stage's artist-less set",
+  () => {
     const stage1 = makeStage("s1", "Main Stage");
     const stage2 = makeStage("s2", "Main Stage East");
     const set1 = makeSet("set-a", "Fire Show", [], "s1");
@@ -260,10 +254,31 @@ Deno.test({
       [set1, set2],
       [],
       "UTC",
+      { Mainstage: { action: "map", dbStageId: "s2" } },
+    );
+    assertEquals(result.cleanOperations.setsToUpdate.length, 1);
+    assertEquals(result.cleanOperations.setsToUpdate[0].id, "set-b");
+    assertEquals(result.conflicts.stageNameMismatches.length, 1);
+  },
+);
+
+Deno.test(
+  "creating a new stage for a mismatch does not match a staged artist-less set",
+  () => {
+    const stage1 = makeStage("s1", "Main Stage");
+    const set = makeSet("set-a", "Fire Show", [], "s1");
+    const result = computeDiff(
+      [{ artists: [], setName: "Fire Show", stage: "Mainstage" }],
+      [stage1],
+      [set],
+      [],
+      "UTC",
+      { Mainstage: { action: "create" } },
     );
     assertEquals(result.cleanOperations.setsToUpdate.length, 0);
+    assertEquals(result.cleanOperations.setsToCreate.length, 1);
   },
-});
+);
 
 Deno.test(
   "mismatched stage excludes an artist-less set at a different stage",

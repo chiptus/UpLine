@@ -68,12 +68,18 @@ const csvRowSchema = z
     message: "A row without artists must have a set name",
   });
 
+const stageChoiceSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("map"), dbStageId: z.string().uuid() }),
+  z.object({ action: z.literal("create") }),
+]);
+
 const diffRequestSchema = z.object({
   festivalEditionId: z.string().uuid(),
   timezone: z.string().min(1).refine(isValidTimezone, "Invalid IANA timezone"),
   rows: z
     .array(csvRowSchema)
     .max(5000, "Too many rows — split the import (max 5000 rows)"),
+  stageChoices: z.record(stageChoiceSchema).default({}),
 });
 
 serve(async (req) => {
@@ -106,7 +112,7 @@ serve(async (req) => {
       );
     }
 
-    const { festivalEditionId, timezone, rows } = parsed.data;
+    const { festivalEditionId, timezone, rows, stageChoices } = parsed.data;
 
     const db = auth.adminClient;
 
@@ -145,7 +151,14 @@ serve(async (req) => {
       ),
     ]);
 
-    const result = computeDiff(rows, dbStages, dbSets, dbArtists, timezone);
+    const result = computeDiff(
+      rows,
+      dbStages,
+      dbSets,
+      dbArtists,
+      timezone,
+      stageChoices,
+    );
 
     return new Response(JSON.stringify({ ...result, watermark }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

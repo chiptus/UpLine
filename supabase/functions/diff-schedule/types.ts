@@ -15,6 +15,11 @@ export type CsvRow = {
   description?: string;
 };
 
+/** The user's answer for a CSV stage value that only fuzzily matched a DB stage. */
+export type StageChoice =
+  | { action: "map"; dbStageId: string }
+  | { action: "create" };
+
 // Narrow the generated row types to just the columns the diff needs.
 // The diff query selects a subset; mirroring it here keeps the consumer
 // surface tight while still letting tsc catch column drift.

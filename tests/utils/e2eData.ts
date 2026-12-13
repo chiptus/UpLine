@@ -13,16 +13,20 @@ export function e2eRunPrefix(testId: string, retry: number): string {
   return `${E2E_ROW_PREFIX}${testId}-r${retry}-`;
 }
 
+export function isLocalE2eTarget(): boolean {
+  return LOCAL_HOSTS.has(new URL(TEST_CONFIG.SUPABASE_URL).hostname);
+}
+
 /**
  * The service-role key bypasses RLS, so a remote target must be named
  * explicitly via TEST_SUPABASE_PROJECT_REF (the subdomain of the project URL)
  * to stop a mistyped URL from pointing destructive cleanup at the wrong project.
  */
 export function assertSafeE2eTarget(): void {
-  const { hostname } = new URL(TEST_CONFIG.SUPABASE_URL);
-  if (LOCAL_HOSTS.has(hostname)) {
+  if (isLocalE2eTarget()) {
     return;
   }
+  const { hostname } = new URL(TEST_CONFIG.SUPABASE_URL);
 
   const expectedRef = process.env.TEST_SUPABASE_PROJECT_REF;
   if (!expectedRef || hostname.split(".")[0] !== expectedRef) {

@@ -7,6 +7,8 @@ export const TEST_CONFIG = {
   MAILPIT_URL: process.env.TEST_MAILPIT_URL || "http://127.0.0.1:54324",
   // Seeded via supabase/seed.sql as an already-onboarded existing user.
   SEEDED_ONBOARDED_USER_EMAIL: "test@example.com",
+  // Origin the app under test is served from; used as the magic-link redirect on remote projects.
+  APP_URL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:8080",
   // Local Supabase's fixed local-dev service role key (never a real secret).
   SUPABASE_URL: process.env.TEST_SUPABASE_URL || "http://127.0.0.1:54321",
   SUPABASE_SERVICE_ROLE_KEY:

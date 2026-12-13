@@ -33,6 +33,7 @@ const COOKIE_CONSENT_SPEC = /cookie-consent\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/config/global-setup.ts",
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

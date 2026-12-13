@@ -1,6 +1,7 @@
 import { Page, expect } from "@playwright/test";
 import { TEST_CONFIG } from "../config/test-env";
 import { fetchOtpCode } from "./otp";
+import { assertSafeE2eTarget, isLocalE2eTarget } from "./e2eData";
 import { adminClient } from "./supabaseAdmin";
 
 // Signs in via the OTP flow, pre-onboarding the voter so onboarding never shows here.
@@ -43,6 +44,11 @@ export async function submitOtpSignIn(
     }
   }
 
+  if (!isLocalE2eTarget()) {
+    await signInViaMagicLink(page, email);
+    return;
+  }
+
   await page.goto("/");
 
   await page.getByRole("button", { name: /sign in/i }).click();
@@ -59,6 +65,35 @@ export async function submitOtpSignIn(
 
   await page.locator("input[data-input-otp]").fill(otp);
   await page.getByRole("button", { name: /verify code/i }).click();
+}
+
+/**
+ * Remote projects have no Mailpit inbox to read an OTP from, so mint a magic
+ * link with the service-role client and follow it; the app picks the session
+ * up from the redirect URL.
+ */
+async function signInViaMagicLink(page: Page, email: string) {
+  assertSafeE2eTarget();
+
+  const baseURL = new URL(TEST_CONFIG.APP_URL).origin;
+  const { data, error } = await adminClient.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+    options: { redirectTo: baseURL },
+  });
+
+  if (error || !data.properties.hashed_token) {
+    throw new Error(
+      `Failed to generate a magic link for ${email}: ${error?.message ?? "no token returned"}`,
+    );
+  }
+
+  const verifyUrl = new URL("/auth/v1/verify", TEST_CONFIG.SUPABASE_URL);
+  verifyUrl.searchParams.set("token", data.properties.hashed_token);
+  verifyUrl.searchParams.set("type", "magiclink");
+  verifyUrl.searchParams.set("redirect_to", baseURL);
+
+  await page.goto(verifyUrl.toString());
 }
 
 export async function signOut(page: Page) {

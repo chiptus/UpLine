@@ -39,13 +39,13 @@ export function useCreateFestivalMutation() {
         description: "Festival created successfully",
       });
     },
-    onError: (error) => {
+    onError: (error, variables) => {
       console.error("Error creating festival:", error);
       toast({
         title: "Error",
         description:
           error instanceof SlugConflictError
-            ? error.message
+            ? `A festival with the slug "${variables.slug}" already exists. Choose a different slug.`
             : "Failed to create festival",
         variant: "destructive",
       });

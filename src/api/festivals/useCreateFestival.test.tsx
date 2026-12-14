@@ -39,7 +39,8 @@ describe("useCreateFestivalMutation", () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
         title: "Error",
-        description: "That slug is already in use",
+        description:
+          'A festival with the slug "boom" already exists. Choose a different slug.',
         variant: "destructive",
       }),
     );

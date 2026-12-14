@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { isSlugConflictError, SlugConflictError } from "@/lib/slug";
 import { supabase } from "@/integrations/supabase/client";
 import { festivalsKeys } from "./types";
 
@@ -18,7 +19,10 @@ async function createFestival(festivalData: {
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (isSlugConflictError(error)) throw new SlugConflictError();
+    throw error;
+  }
   return data;
 }
 
@@ -39,7 +43,10 @@ export function useCreateFestivalMutation() {
       console.error("Error creating festival:", error);
       toast({
         title: "Error",
-        description: "Failed to create festival",
+        description:
+          error instanceof SlugConflictError
+            ? error.message
+            : "Failed to create festival",
         variant: "destructive",
       });
     },

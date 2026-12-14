@@ -3,7 +3,7 @@ import { useFestivalSlugTakenQuery } from "@/api/festivals/useFestivalSlugTaken"
 import { useCheckableSlug } from "@/hooks/useCheckableSlug";
 import type { FestivalFormData } from "./festivalFormSchema";
 
-/** Only an existing festival can collide with another one's slug while editing. */
+/** `festivalId` is set only when editing, so the festival isn't flagged against its own slug. */
 export function useIsFestivalSlugTaken(
   control: Control<FestivalFormData>,
   currentSlug: string,
@@ -12,8 +12,8 @@ export function useIsFestivalSlugTaken(
   const slug = useWatch({ control, name: "slug" });
   const checkableSlug = useCheckableSlug(slug, currentSlug);
   const { data: taken } = useFestivalSlugTakenQuery(
-    { slug: checkableSlug ?? "", excludeFestivalId: festivalId ?? "" },
-    { enabled: checkableSlug !== null && !!festivalId },
+    { slug: checkableSlug ?? "", excludeFestivalId: festivalId },
+    { enabled: checkableSlug !== null },
   );
-  return !!festivalId && checkableSlug !== null && taken === true;
+  return checkableSlug !== null && taken === true;
 }

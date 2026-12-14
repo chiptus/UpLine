@@ -4,7 +4,8 @@ import { festivalsKeys } from "./types";
 
 interface FestivalSlugTakenParams {
   slug: string;
-  excludeFestivalId: string;
+  /** Set when editing, so a festival doesn't collide with itself. */
+  excludeFestivalId?: string | undefined;
 }
 
 export function festivalSlugTakenQuery(params: FestivalSlugTakenParams) {
@@ -26,12 +27,14 @@ async function fetchFestivalSlugTaken(
   params: FestivalSlugTakenParams,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const { count, error } = await supabase
+  let lookup = supabase
     .from("festivals")
     .select("id", { count: "exact", head: true })
-    .eq("slug", params.slug)
-    .neq("id", params.excludeFestivalId)
-    .abortSignal(signal);
+    .eq("slug", params.slug);
+  if (params.excludeFestivalId) {
+    lookup = lookup.neq("id", params.excludeFestivalId);
+  }
+  const { count, error } = await lookup.abortSignal(signal);
 
   if (error) {
     console.error("Error checking festival slug:", error);

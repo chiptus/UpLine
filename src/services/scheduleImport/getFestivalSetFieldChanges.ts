@@ -1,4 +1,5 @@
-import type { DiffResult } from "./types";
+import { getCommitStageName } from "./getCommitStageName";
+import type { DiffResult, StageMismatchResolution } from "./types";
 
 type SetToUpdate = DiffResult["cleanOperations"]["setsToUpdate"][number];
 
@@ -17,20 +18,19 @@ export type FieldChange = {
   incoming: string | null;
 };
 
-/**
- * `resolveStageName` maps the CSV stage name to the one the commit will use,
- * so a mismatch the admin resolves to the stored stage isn't reported as a change.
- */
-export function getFieldChanges(
+export function getFestivalSetFieldChanges(
   set: SetToUpdate,
-  resolveStageName: (stageName: string | null) => string | null = identity,
+  stageMismatchResolutions: Record<string, StageMismatchResolution>,
 ): FieldChange[] {
   const { previous } = set;
   const changes: FieldChange[] = [];
   push("name", previous.name, set.name);
   // The commit keeps the stored stage / start / end when the incoming value
   // is null, so only a non-null value (or a TBA status clearing the end) can change them.
-  const incomingStage = resolveStageName(set.stageName);
+  const incomingStage = getCommitStageName(
+    set.stageName,
+    stageMismatchResolutions,
+  );
   push("stage", previous.stageName, incomingStage ?? previous.stageName);
   push(
     "timeStart",
@@ -65,10 +65,6 @@ export function getFieldChanges(
       changes.push({ field, stored, incoming });
     }
   }
-}
-
-function identity<T>(value: T): T {
-  return value;
 }
 
 function sameText(a: string | null, b: string | null): boolean {

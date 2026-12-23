@@ -79,15 +79,20 @@ export function formatTimeRange(
 
 export function formatDateTime(
   dateTime: string | null,
-  { use24Hour = false, timezone }: TimeFormatOptions,
+  {
+    use24Hour = false,
+    showYear = false,
+    timezone,
+  }: TimeFormatOptions & { showYear?: boolean },
 ): string | null {
   if (!dateTime) return null;
 
   const date = parseISO(dateTime);
   if (!isValid(date)) return null;
 
-  const dateTimeFormat = use24Hour ? "MMM d, HH:mm" : "MMM d, h:mm a";
-  return formatInTimeZone(date, timezone, dateTimeFormat);
+  const dateFormat = showYear ? "MMM d, yyyy" : "MMM d";
+  const timeFormat = use24Hour ? "HH:mm" : "h:mm a";
+  return formatInTimeZone(date, timezone, `${dateFormat}, ${timeFormat}`);
 }
 
 export function formatTimeOnly(

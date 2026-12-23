@@ -6,11 +6,36 @@ import type { DiffResult } from "@/services/scheduleImport/types";
 type SetToUpdate = DiffResult["cleanOperations"]["setsToUpdate"][number];
 
 describe("SetChangesPanel", () => {
-  it("renders nothing when no set carries a type or a change", () => {
-    const { container } = render(
+  it("says so when every matched set is identical", () => {
+    render(
       <SetChangesPanel
         setsToCreate={[]}
         setsToUpdate={[makeUpdate("set-1", "Peggy Gou")]}
+        timezone="UTC"
+        stageMismatchResolutions={{}}
+      />,
+    );
+
+    expect(screen.getByText("No changes to existing sets")).toBeVisible();
+    expect(screen.getByText(/1 matched set is identical/)).toBeVisible();
+    expect(screen.queryByText("Peggy Gou")).not.toBeInTheDocument();
+  });
+
+  it("disappears once there are no matched sets and no types to explain", () => {
+    const { container, rerender } = render(
+      <SetChangesPanel
+        setsToCreate={[]}
+        setsToUpdate={[makeUpdate("set-1", "Peggy Gou")]}
+        timezone="UTC"
+        stageMismatchResolutions={{}}
+      />,
+    );
+    expect(container).not.toBeEmptyDOMElement();
+
+    rerender(
+      <SetChangesPanel
+        setsToCreate={[]}
+        setsToUpdate={[]}
         timezone="UTC"
         stageMismatchResolutions={{}}
       />,
@@ -38,8 +63,8 @@ describe("SetChangesPanel", () => {
     expect(screen.getByText("Fire Show")).toBeVisible();
     expect(screen.getByText("Side")).toBeVisible();
     expect(screen.getByText("Main")).toBeVisible();
-    expect(screen.getByText("Jul 1, 8:00 PM")).toBeVisible();
-    expect(screen.getByText("Jul 1, 9:00 PM")).toBeVisible();
+    expect(screen.getByText("Jul 1, 2026, 8:00 PM")).toBeVisible();
+    expect(screen.getByText("Jul 1, 2026, 9:00 PM")).toBeVisible();
     expect(screen.queryByText("Peggy Gou")).not.toBeInTheDocument();
     expect(screen.getByText(/1 matched set is identical/)).toBeVisible();
   });
@@ -49,7 +74,7 @@ describe("SetChangesPanel", () => {
     set.stageName = "Main Stge";
     set.previous.stageName = "Main Stage";
 
-    const { container } = render(
+    render(
       <SetChangesPanel
         setsToCreate={[]}
         setsToUpdate={[set]}
@@ -60,7 +85,45 @@ describe("SetChangesPanel", () => {
       />,
     );
 
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByText("No changes to existing sets")).toBeVisible();
+    expect(screen.queryByText("Fire Show")).not.toBeInTheDocument();
+  });
+
+  it("tells apart times that differ only by year", () => {
+    const set = makeUpdate("set-1", "Fire Show");
+    set.timeStart = "2026-07-01T20:00:00Z";
+    set.previous.timeStart = "2025-07-01T20:00:00Z";
+
+    render(
+      <SetChangesPanel
+        setsToCreate={[]}
+        setsToUpdate={[set]}
+        timezone="UTC"
+        stageMismatchResolutions={{}}
+      />,
+    );
+
+    expect(screen.getByText("Jul 1, 2025, 8:00 PM")).toBeVisible();
+    expect(screen.getByText("Jul 1, 2026, 8:00 PM")).toBeVisible();
+  });
+
+  it("labels a status change the way the set form does", () => {
+    const set = makeUpdate("set-1", "Fire Show");
+    set.timeStart = "2026-07-01T00:00:00Z";
+    set.previous.timeStart = "2026-07-01T00:00:00Z";
+    set.previous.status = "tba";
+
+    render(
+      <SetChangesPanel
+        setsToCreate={[]}
+        setsToUpdate={[set]}
+        timezone="UTC"
+        stageMismatchResolutions={{}}
+      />,
+    );
+
+    expect(screen.getByText("Time TBA")).toBeVisible();
+    expect(screen.getByText("Confirmed")).toBeVisible();
   });
 
   it("shows a first-time type as a change from no type", () => {

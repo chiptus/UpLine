@@ -20,6 +20,13 @@ AS $function$
 DECLARE
   invite_record public.group_invites%ROWTYPE;
 BEGIN
+  -- SECURITY DEFINER bypasses RLS, so without this check anyone holding a link
+  -- could add another user to the group and use up that user's redemption.
+  IF auth.uid() IS DISTINCT FROM use_invite_token.user_id THEN
+    RAISE EXCEPTION 'Cannot redeem an invite for another user'
+      USING ERRCODE = '42501';
+  END IF;
+
   -- Row lock serializes concurrent redemptions of the same invite so the
   -- max_uses check and the counter increment below cannot interleave.
   SELECT * INTO invite_record

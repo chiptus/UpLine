@@ -12,6 +12,9 @@ export interface AcceptInviteResult extends InviteUsageResult {
   alreadyMember: boolean;
 }
 
+/** The invite itself was refused, so submitting it again can only fail again. */
+export class InviteRejectedError extends Error {}
+
 async function acceptInvite({
   token,
   userId,
@@ -40,7 +43,7 @@ async function acceptInvite({
     return { ...result, alreadyMember: true };
   }
 
-  throw new Error(inviteFailureMessage(result.message));
+  throw new InviteRejectedError(inviteFailureMessage(result.message));
 }
 
 export function useAcceptInviteMutation() {

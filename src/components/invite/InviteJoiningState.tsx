@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { InviteRejectedError } from "@/api/invite-validation/useAcceptInviteMutation";
 import { InviteStatusScreen } from "@/components/invite/InviteStatusScreen";
 
 interface InviteJoiningStateProps {
@@ -44,7 +45,9 @@ export function InviteJoiningState({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          <Button onClick={onRetry}>Try again</Button>
+          {!(error instanceof InviteRejectedError) && (
+            <Button onClick={onRetry}>Try again</Button>
+          )}
           <Button variant="outline" onClick={onContinue}>
             Continue to app
           </Button>

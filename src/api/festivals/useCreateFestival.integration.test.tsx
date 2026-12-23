@@ -58,6 +58,8 @@ async function createViaHook(festival: { name: string; slug: string }) {
     wrapper: createQueryWrapper(),
   });
   result.current.mutate(festival);
-  await waitFor(() => expect(result.current.isPending).toBe(false));
+  await waitFor(() =>
+    expect(result.current.isSuccess || result.current.isError).toBe(true),
+  );
   return result;
 }

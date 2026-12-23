@@ -1,4 +1,12 @@
-import { addDays, format, isValid, parseISO } from "date-fns";
+import {
+  addDays,
+  differenceInCalendarDays,
+  format,
+  formatDistanceStrict,
+  isValid,
+  parseISO,
+} from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
 import { convertLocalTimeToUTC } from "@/lib/timeUtils";
 import type { RevealLevel } from "@/lib/scheduleReveal";
 
@@ -52,6 +60,41 @@ export function getFestivalPhase({
   if (!liveEnd || now.getTime() <= liveEnd.getTime()) return "live";
 
   return "post-festival";
+}
+
+const DAYS_BEFORE_COARSE_COUNTDOWN = 90;
+
+/**
+ * "N days/months/years to go" copy for the edition identity row, shown only
+ * for upcoming editions with a start date. Calendar days are counted in the
+ * festival timezone, never the viewer's, so the count flips at the festival's
+ * midnight. Null means "render nothing".
+ */
+export function getCountdownText({
+  phase,
+  startDate,
+  timezone,
+  now,
+}: {
+  phase: FestivalPhase;
+  startDate: string | null;
+  timezone: string;
+  now: Date;
+}): string | null {
+  if (phase === "live" || phase === "post-festival" || !startDate) return null;
+
+  const start = parseISO(startDate);
+  if (!isValid(start)) return null;
+
+  const today = parseISO(formatInTimeZone(now, timezone, "yyyy-MM-dd"));
+  const days = differenceInCalendarDays(start, today);
+  if (days <= 0) return null;
+
+  if (days < DAYS_BEFORE_COARSE_COUNTDOWN) {
+    return days === 1 ? "1 day to go" : `${days} days to go`;
+  }
+  // Floor so "3 months" never shows before three full months remain.
+  return `${formatDistanceStrict(today, start, { roundingMethod: "floor" })} to go`;
 }
 
 /**

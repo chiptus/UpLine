@@ -35,11 +35,39 @@ export function computeDateChanges(
     if (prevDate !== currentDate) {
       changes.push({
         date: timeSlot,
-        position: timeToOffset(timeSlot, timeSlots[0]),
+        position: timeToOffset(
+          firstInstantOfDay(timeSlots[index - 1], timeSlot, festivalDate),
+          timeSlots[0],
+        ),
       });
     }
     return changes;
   }, [] as DateChange[]);
+}
+
+/**
+ * Searches the day-key flip rather than computing local midnight directly:
+ * DST can skip midnight (America/Santiago) or repeat it (Asia/Amman), and a
+ * zoned-time conversion then lands an hour off the real start of the date.
+ * `before` and `after` must bracket the flip (different day keys).
+ */
+function firstInstantOfDay(
+  before: Date,
+  after: Date,
+  dayKeyOf: (date: Date) => string | null,
+): Date {
+  const targetKey = dayKeyOf(after);
+  let lo = before.getTime();
+  let hi = after.getTime();
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (dayKeyOf(new Date(mid)) === targetKey) {
+      hi = mid;
+    } else {
+      lo = mid;
+    }
+  }
+  return new Date(hi);
 }
 
 export interface DateLabelGeometry {

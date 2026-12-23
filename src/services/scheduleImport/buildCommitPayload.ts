@@ -4,6 +4,7 @@ import {
   type SetPayload,
   type StageMismatchResolution,
 } from "./types";
+import { getCommitStageName } from "./getCommitStageName";
 
 export function buildCommitPayload(
   diff: DiffResult,
@@ -17,10 +18,6 @@ export function buildCommitPayload(
   setsToUpdate: ({ id: string } & SetPayload)[];
   setIdsToArchive: string[];
 } {
-  const mismatchedCsvValues = new Set(
-    diff.conflicts.stageNameMismatches.map((m) => m.csvValue),
-  );
-
   const extraStagesToCreate: { name: string }[] = [];
   for (const mismatch of diff.conflicts.stageNameMismatches) {
     const resolution = stageMismatchResolutions[mismatch.csvValue];
@@ -42,20 +39,12 @@ export function buildCommitPayload(
     ],
     setsToCreate: diff.cleanOperations.setsToCreate.map((s) => ({
       ...s,
-      stageName: resolveSetStageName(s.stageName),
+      stageName: getCommitStageName(s.stageName, stageMismatchResolutions),
     })),
     setsToUpdate: diff.cleanOperations.setsToUpdate.map((s) => ({
       ...s,
-      stageName: resolveSetStageName(s.stageName),
+      stageName: getCommitStageName(s.stageName, stageMismatchResolutions),
     })),
     setIdsToArchive,
   };
-
-  function resolveSetStageName(stageName: string | null): string | null {
-    if (!stageName) return null;
-    if (!mismatchedCsvValues.has(stageName)) return stageName;
-    const resolution = stageMismatchResolutions[stageName];
-    if (!resolution) return stageName;
-    return resolution.action === "map" ? resolution.dbStageName : stageName;
-  }
 }

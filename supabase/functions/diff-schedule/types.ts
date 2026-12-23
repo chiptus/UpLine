@@ -49,6 +49,9 @@ export type SetPayload = {
   artistSlugs: string[];
 };
 
+/** The matched set's stored values, so the review can render stored → incoming. */
+export type PreviousSetValues = Omit<SetPayload, "artistSlugs">;
+
 export type DiffPlan = {
   summary: {
     newArtists: number;
@@ -64,7 +67,7 @@ export type DiffPlan = {
     setsToCreate: SetPayload[];
     setsToUpdate: ({
       id: string;
-      previousSetType: SetType | null;
+      previous: PreviousSetValues;
     } & SetPayload)[];
   };
   conflicts: {

@@ -284,6 +284,7 @@ Point the suite at a dedicated Supabase test project (never a project with real 
 
 - `TEST_SUPABASE_URL`, `TEST_SUPABASE_SERVICE_ROLE_KEY`: the project URL and its service-role key.
 - `TEST_SUPABASE_PROJECT_REF`: the project ref (URL subdomain). Required for any non-local URL; cleanup refuses to run without a match.
-- `PLAYWRIGHT_BASE_URL`: the app origin, used as the magic-link redirect.
+- `PLAYWRIGHT_BASE_URL`: the origin the app under test is served from.
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`: the app reads these, not the `TEST_` values, so set them to the same test project when serving the app (overriding any local `.envrc`). Against a deployed preview, that deployment must point at the test project.
 
-Remote sign-in mints a magic link with the service-role client instead of reading an OTP from Mailpit. Specs that create artists or sets import `test` from `tests/e2e/fixtures/e2eData.ts`; rows are namespaced per test and deleted afterwards, and global setup sweeps `e2e-`-prefixed leftovers from crashed runs.
+Remote sign-in mints a magic link with the service-role client, verifies it in the test process, and seeds the session into the browser instead of reading an OTP from Mailpit. Specs that create artists or sets import `test` from `tests/e2e/fixtures/e2eData.ts`; rows are namespaced per test and deleted afterwards, and global setup sweeps `e2e-`-prefixed leftovers from crashed runs.

@@ -1,8 +1,12 @@
 import { Page, expect } from "@playwright/test";
+import { createClient, type EmailOtpType } from "@supabase/supabase-js";
 import { TEST_CONFIG } from "../config/test-env";
 import { fetchOtpCode } from "./otp";
 import { assertSafeE2eTarget, isLocalE2eTarget } from "./e2eData";
 import { adminClient } from "./supabaseAdmin";
+
+/** Must match `storageKey` in src/integrations/supabase/client.ts. */
+const APP_AUTH_STORAGE_KEY = "sb-auth-token";
 
 // Signs in via the OTP flow, pre-onboarding the voter so onboarding never shows here.
 export async function signIn(page: Page, email = generateTestEmail()) {
@@ -68,18 +72,17 @@ export async function submitOtpSignIn(
 }
 
 /**
- * Remote projects have no Mailpit inbox to read an OTP from, so mint a magic
- * link with the service-role client and follow it; the app picks the session
- * up from the redirect URL.
+ * Remote projects have no Mailpit inbox to read an OTP from. Following an
+ * admin-generated link lands on an implicit-flow redirect, which the app's
+ * PKCE client rejects, so verify the token here and seed the resulting session
+ * where the app's auth client reads it.
  */
 async function signInViaMagicLink(page: Page, email: string) {
   assertSafeE2eTarget();
 
-  const baseURL = new URL(TEST_CONFIG.APP_URL).origin;
   const { data, error } = await adminClient.auth.admin.generateLink({
     type: "magiclink",
     email,
-    options: { redirectTo: baseURL },
   });
 
   if (error || !data.properties.hashed_token) {
@@ -88,12 +91,28 @@ async function signInViaMagicLink(page: Page, email: string) {
     );
   }
 
-  const verifyUrl = new URL("/auth/v1/verify", TEST_CONFIG.SUPABASE_URL);
-  verifyUrl.searchParams.set("token", data.properties.hashed_token);
-  verifyUrl.searchParams.set("type", "magiclink");
-  verifyUrl.searchParams.set("redirect_to", baseURL);
+  // A fresh email gets a signup link even when a magic link was requested.
+  const verifier = createClient(
+    TEST_CONFIG.SUPABASE_URL,
+    TEST_CONFIG.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { data: verified, error: verifyError } = await verifier.auth.verifyOtp({
+    token_hash: data.properties.hashed_token,
+    type: data.properties.verification_type as EmailOtpType,
+  });
 
-  await page.goto(verifyUrl.toString());
+  if (verifyError || !verified.session) {
+    throw new Error(
+      `Failed to verify the magic link for ${email}: ${verifyError?.message ?? "no session returned"}`,
+    );
+  }
+
+  await page.addInitScript(
+    ([key, session]) => localStorage.setItem(key, session),
+    [APP_AUTH_STORAGE_KEY, JSON.stringify(verified.session)] as const,
+  );
+  await page.goto("/");
 }
 
 export async function signOut(page: Page) {

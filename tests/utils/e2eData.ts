@@ -5,12 +5,30 @@ export const E2E_ROW_PREFIX = "e2e-";
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
+/** Longer than any suite run, so the sweep never deletes rows a live run still uses. */
+const ORPHAN_AGE_MS = 6 * 60 * 60 * 1000;
+
 /**
- * Per-test prefix; the retry index keeps a retried test from deleting rows a
- * still-running attempt of the same test created.
+ * Global setup sets this once per invocation, and Playwright passes it on to
+ * every worker, so overlapping invocations get distinct prefixes.
+ */
+const RUN_ID_ENV = "E2E_RUN_ID";
+
+export function ensureE2eRunId(): void {
+  process.env[RUN_ID_ENV] ??= Date.now().toString(36);
+}
+
+/**
+ * Per-test prefix; the run id separates overlapping invocations and the retry
+ * index keeps a retried test from deleting rows a still-running attempt of the
+ * same test created.
  */
 export function e2eRunPrefix(testId: string, retry: number): string {
-  return `${E2E_ROW_PREFIX}${testId}-r${retry}-`;
+  const runId = process.env[RUN_ID_ENV];
+  if (!runId) {
+    throw new Error(`${RUN_ID_ENV} is unset; global setup must run first`);
+  }
+  return `${E2E_ROW_PREFIX}${runId}-${testId}-r${retry}-`;
 }
 
 export function isLocalE2eTarget(): boolean {
@@ -36,32 +54,36 @@ export function assertSafeE2eTarget(): void {
   }
 }
 
-/** Deletes sets then artists whose names start with the prefix; never touches other rows. */
-export async function deleteE2eRows(prefix: string): Promise<void> {
+/**
+ * Deletes sets then artists whose names start with the prefix; never touches
+ * other rows. `createdBefore` limits it to rows older than that instant.
+ */
+export async function deleteE2eRows(
+  prefix: string,
+  createdBefore?: Date,
+): Promise<void> {
   assertSafeE2eTarget();
   if (!prefix.startsWith(E2E_ROW_PREFIX)) {
     throw new Error(`Refusing to delete rows with prefix "${prefix}"`);
   }
 
   // Sets first: they reference artists through set_artists.
-  const sets = await adminClient
-    .from("sets")
-    .delete()
-    .like("name", `${prefix}%`);
-  if (sets.error) {
-    throw new Error(`E2E set cleanup failed: ${sets.error.message}`);
-  }
-
-  const artists = await adminClient
-    .from("artists")
-    .delete()
-    .like("name", `${prefix}%`);
-  if (artists.error) {
-    throw new Error(`E2E artist cleanup failed: ${artists.error.message}`);
+  for (const table of ["sets", "artists"] as const) {
+    let query = adminClient.from(table).delete().like("name", `${prefix}%`);
+    if (createdBefore) {
+      query = query.lt("created_at", createdBefore.toISOString());
+    }
+    const { error } = await query;
+    if (error) {
+      throw new Error(`E2E ${table} cleanup failed: ${error.message}`);
+    }
   }
 }
 
-/** Removes rows orphaned by crashed runs; run from global setup before the suite. */
+/**
+ * Removes rows orphaned by crashed runs; run from global setup before the
+ * suite. Only stale rows go, so a run sharing the project keeps its fixtures.
+ */
 export async function sweepE2eRows(): Promise<void> {
-  await deleteE2eRows(E2E_ROW_PREFIX);
+  await deleteE2eRows(E2E_ROW_PREFIX, new Date(Date.now() - ORPHAN_AGE_MS));
 }

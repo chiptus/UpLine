@@ -1,11 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import { TEST_CONFIG } from "./tests/config/test-env";
 
 /**
  * @see https://playwright.dev/docs/test-configuration
  */
 
-const port = process.env.CI ? 4173 : 8080;
-const baseURL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${port}`;
+const baseURL = TEST_CONFIG.APP_URL;
 
 const consentedStorageState = {
   cookies: [],

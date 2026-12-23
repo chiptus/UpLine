@@ -35,6 +35,19 @@ describe("festival and edition slug availability", () => {
     expect(lookup.abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 
+  it("checks a new festival's slug without excluding any festival", async () => {
+    const lookup = mockCount(1);
+
+    await expect(
+      createTestQueryClient().fetchQuery(
+        festivalSlugTakenQuery({ slug: "boom" }),
+      ),
+    ).resolves.toBe(true);
+
+    expect(lookup.eq.mock.calls).toEqual([["slug", "boom"]]);
+    expect(lookup.neq).not.toHaveBeenCalled();
+  });
+
   it("checks edition slugs within the parent festival and excludes the edition being edited", async () => {
     const lookup = mockCount(0);
     const client = createTestQueryClient();

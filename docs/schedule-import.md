@@ -34,8 +34,10 @@ commit_schedule RPC (Postgres)          supabase/migrations/…commit_schedule�
    matched become _orphans_ (the user chooses archive/keep). Stage names that
    only fuzzy-match a DB stage become _mismatches_ for the user to resolve.
 3. **Review (client).** The diff is shown before anything is written: summary
-   counts, new artists, typed-set chips (stored → incoming), orphans, and stage
-   mismatches.
+   counts, new artists, a stored → incoming row for every field that changes on
+   an existing set, orphans, and stage mismatches. The preview (`getFestivalSetFieldChanges`)
+   mirrors the blank-cell rules of the `commit_schedule__update_sets` RPC, so
+   change the two together.
 4. **Commit.** The confirmed operations go through `commit-schedule` into the
    `commit_schedule` RPC, which applies everything in one transaction.
 
@@ -88,7 +90,7 @@ keep, one by one.
 ## Adding a new CSV column: the checklist
 
 A plain passthrough column (parsed, carried, written — no matching semantics)
-is mechanical. It touches the contract in seven places; missing the client Zod
+is mechanical. It touches the contract in eight places; missing the client Zod
 schema is the classic mistake (non-strict `z.object` silently strips unknown
 keys):
 
@@ -102,7 +104,10 @@ keys):
 6. `supabase/functions/commit-schedule/index.ts` — payload schema
 7. `supabase/migrations/` — new migration redefining the `commit_schedule__*`
    helpers that write the column
-   (+ UI in `src/components/Admin/ScheduleImport/` if it should be visible)
+8. Change preview — `previous` picks the field up from the payload types, so
+   only fill in its stored value in `computeDiff.ts`. The comparison goes in
+   `src/services/scheduleImport/getFestivalSetFieldChanges.ts` and the label in
+   `src/components/Admin/ScheduleImport/SetChangeRow.tsx`
 
 Issue #448 tracks collapsing the duplicated halves of this contract so the
 list gets shorter.

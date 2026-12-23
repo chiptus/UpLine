@@ -141,18 +141,37 @@ describe("FestivalDialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("does not check availability when creating a festival with a valid slug", async () => {
-    useFestivalSlugTakenQuery.mockReturnValue({ data: true });
+  it("blocks creating a festival whose slug is already used by another festival", async () => {
+    useFestivalSlugTakenQuery.mockImplementation(
+      ({ slug }: { slug: string }, { enabled }: { enabled: boolean }) => ({
+        data: enabled && slug === "boom-fest",
+      }),
+    );
+    renderDialog();
+
+    await userEvent.type(screen.getByLabelText("Festival Name"), "Boom Fest");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That slug is already in use",
+    );
+    expect(useFestivalSlugTakenQuery).toHaveBeenLastCalledWith(
+      { slug: "boom-fest", excludeFestivalId: undefined },
+      { enabled: true },
+    );
+    const create = screen.getByRole("button", { name: "Create" });
+    expect(create).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText("URL Slug"), "{Enter}");
+    expect(createMutate).not.toHaveBeenCalled();
+  });
+
+  it("creates a festival when its slug is free", async () => {
     renderDialog();
 
     await userEvent.type(screen.getByLabelText("Festival Name"), "Boom Fest");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() => expect(createMutate).toHaveBeenCalledTimes(1));
-    expect(useFestivalSlugTakenQuery).not.toHaveBeenCalledWith(
-      expect.anything(),
-      { enabled: true },
-    );
   });
 
   it("keeps an invalid slug as typed, slugifies on request, then blocks a collision until the user recovers", async () => {

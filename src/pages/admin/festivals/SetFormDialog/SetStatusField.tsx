@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SET_STATUS_LABELS } from "@/lib/setStatusLabels";
 import { SetFormData } from "./setFormSchema";
 
 interface SetStatusFieldProps {
@@ -34,8 +35,10 @@ export function SetStatusField({ control }: SetStatusFieldProps) {
               </SelectTrigger>
             </FormControl>
             <SelectContent>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="tba">Time TBA</SelectItem>
+              <SelectItem value="confirmed">
+                {SET_STATUS_LABELS.confirmed}
+              </SelectItem>
+              <SelectItem value="tba">{SET_STATUS_LABELS.tba}</SelectItem>
             </SelectContent>
           </Select>
           <FormMessage />

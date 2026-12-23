@@ -50,15 +50,7 @@ export type SetPayload = {
 };
 
 /** The matched set's stored values, so the review can render stored → incoming. */
-export type PreviousSetValues = {
-  name: string;
-  setType: SetType | null;
-  description: string | null;
-  stageName: string | null;
-  timeStart: string | null;
-  timeEnd: string | null;
-  status: SetStatus;
-};
+export type PreviousSetValues = Omit<SetPayload, "artistSlugs">;
 
 export type DiffPlan = {
   summary: {

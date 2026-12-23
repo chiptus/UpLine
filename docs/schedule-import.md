@@ -104,9 +104,9 @@ keys):
 6. `supabase/functions/commit-schedule/index.ts` — payload schema
 7. `supabase/migrations/` — new migration redefining the `commit_schedule__*`
    helpers that write the column
-8. Change preview — the stored value goes in `previous` (`diffResultSchema`,
-   the edge function's `PreviousSetValues`, and `computeDiff.ts`); the
-   comparison in `src/services/scheduleImport/getFestivalSetFieldChanges.ts`; the label in
+8. Change preview — `previous` picks the field up from the payload types, so
+   only fill in its stored value in `computeDiff.ts`. The comparison goes in
+   `src/services/scheduleImport/getFestivalSetFieldChanges.ts` and the label in
    `src/components/Admin/ScheduleImport/SetChangeRow.tsx`
 
 Issue #448 tracks collapsing the duplicated halves of this contract so the

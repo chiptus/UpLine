@@ -43,15 +43,7 @@ export const diffResultSchema = z.object({
         id: z.string(),
         // The matched set's stored values, so the review can render
         // stored → incoming per field. Not written on commit.
-        previous: z.object({
-          name: z.string(),
-          setType: z.enum(SET_TYPES).nullable(),
-          description: z.string().nullable(),
-          stageName: z.string().nullable(),
-          timeStart: z.string().nullable(),
-          timeEnd: z.string().nullable(),
-          status: z.enum(["confirmed", "tba"]),
-        }),
+        previous: setPayloadSchema.omit({ artistSlugs: true }),
       }),
     ),
   }),

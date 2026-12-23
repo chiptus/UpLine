@@ -22,6 +22,9 @@ vi.mock("./DiffReviewStep", () => ({
   DiffReviewStep: (props: {
     diff: DiffResult;
     canCommit: boolean;
+    commitError: string | null;
+    rediffError: string | null;
+    onRetryRediff: () => void;
     onStageMismatchChange: (
       csvValue: string,
       resolution: { action: "map"; dbStageName: string },
@@ -30,6 +33,9 @@ vi.mock("./DiffReviewStep", () => ({
     <div>
       <span data-testid="watermark">{props.diff.watermark}</span>
       <span data-testid="can-commit">{String(props.canCommit)}</span>
+      <span data-testid="commit-error">{props.commitError ?? ""}</span>
+      <span data-testid="rediff-error">{props.rediffError ?? ""}</span>
+      <button onClick={props.onRetryRediff}>retry re-diff</button>
       <button
         onClick={() =>
           props.onStageMismatchChange("Mainstage", {
@@ -75,6 +81,36 @@ describe("ReviewStage", () => {
 
     await waitFor(() => expect(callDiffSchedule).toHaveBeenCalled());
     expect(screen.getByTestId("can-commit")).toHaveTextContent("false");
+  });
+
+  it("reports a failed re-diff separately from commit errors and retries it with the current answers", async () => {
+    vi.mocked(callDiffSchedule)
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(makeDiff("fresh-watermark"));
+    renderStage();
+
+    await userEvent.click(screen.getByText("remap"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("rediff-error")).toHaveTextContent("boom"),
+    );
+    expect(screen.getByTestId("commit-error")).toBeEmptyDOMElement();
+
+    await userEvent.click(screen.getByText("retry re-diff"));
+
+    expect(callDiffSchedule).toHaveBeenLastCalledWith(
+      "edition-1",
+      "UTC",
+      rows,
+      { Mainstage: { action: "map", dbStageId: "stage-east" } },
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("can-commit")).toHaveTextContent("true"),
+    );
+    expect(screen.getByTestId("watermark")).toHaveTextContent(
+      "fresh-watermark",
+    );
+    expect(screen.getByTestId("rediff-error")).toBeEmptyDOMElement();
   });
 
   it("blocks committing while the re-diff is in flight", async () => {

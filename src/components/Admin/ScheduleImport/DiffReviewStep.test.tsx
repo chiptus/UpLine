@@ -64,6 +64,8 @@ function renderStep(commitError: string | null) {
       onReset={vi.fn()}
       committing={false}
       commitError={commitError}
+      rediffError={null}
+      onRetryRediff={vi.fn()}
       canCommit
       currentRevealLevel="draft"
     />,

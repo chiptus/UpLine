@@ -15,6 +15,7 @@ import { OrphanedSetsPanel } from "./OrphanedSetsPanel";
 import { LiveCommitWarning } from "./LiveCommitWarning";
 import { EditionChangedAlert } from "./EditionChangedAlert";
 import { CommitFailedAlert } from "./CommitFailedAlert";
+import { RediffFailedAlert } from "./RediffFailedAlert";
 
 type DbStage = { id: string; name: string };
 
@@ -33,6 +34,8 @@ type Props = {
   onReset: () => void;
   committing: boolean;
   commitError: string | null;
+  rediffError: string | null;
+  onRetryRediff: () => void;
   canCommit: boolean;
   currentRevealLevel: RevealLevel;
 };
@@ -49,6 +52,8 @@ export function DiffReviewStep({
   onReset,
   committing,
   commitError,
+  rediffError,
+  onRetryRediff,
   canCommit,
   currentRevealLevel,
 }: Props) {
@@ -90,6 +95,10 @@ export function DiffReviewStep({
           setsToUpdate={diff.cleanOperations.setsToUpdate.length}
           setsToArchive={setsToArchive}
         />
+
+        {rediffError && (
+          <RediffFailedAlert message={rediffError} onRetry={onRetryRediff} />
+        )}
 
         {commitError &&
           (editionChanged ? (

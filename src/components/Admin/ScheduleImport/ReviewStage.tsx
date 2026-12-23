@@ -106,8 +106,12 @@ export function ReviewStage({
     if (stagesQuery.data == null) return;
     const next = { ...stageMismatchResolutions, [csvValue]: resolution };
     setStageMismatchResolutions(next);
+    rediff(next);
+  }
+
+  function rediff(resolutions: Record<string, StageMismatchResolution>) {
     setDiffStale(true);
-    rediffMutation.mutate(next, {
+    rediffMutation.mutate(resolutions, {
       onSuccess: (fresh) => {
         setDiff(fresh);
         setDiffStale(false);
@@ -139,9 +143,9 @@ export function ReviewStage({
       onCommit={() => commitMutation.mutate()}
       onReset={onReset}
       committing={commitMutation.isPending}
-      commitError={
-        commitMutation.error?.message ?? rediffMutation.error?.message ?? null
-      }
+      commitError={commitMutation.error?.message ?? null}
+      rediffError={rediffMutation.error?.message ?? null}
+      onRetryRediff={() => rediff(stageMismatchResolutions)}
       canCommit={canCommit}
       currentRevealLevel={currentRevealLevel}
     />

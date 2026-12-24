@@ -1,11 +1,10 @@
+import { test, expect, type Page } from "@playwright/test";
 import {
-  test,
-  expect,
-  type Browser,
-  type BrowserContextOptions,
-  type Page,
-} from "@playwright/test";
-import { generateTestEmail, signIn, usernameFromEmail } from "../utils/login";
+  generateTestEmail,
+  newSignedInPage,
+  signIn,
+  usernameFromEmail,
+} from "../utils/login";
 import { addMemberToGroup, createGroupWithMember } from "../utils/groups";
 import { VOTE_CONFIG, type VoteType } from "../../src/lib/votes/config";
 
@@ -68,15 +67,22 @@ test.describe("Set detail page", () => {
       "aria-pressed",
       "true",
     );
-    await expect(groupVoting).toContainText(usernameFromEmail(email));
+    const ownGroupVote = groupVoting
+      .getByText(usernameFromEmail(email))
+      .locator("..");
+    await expect(ownGroupVote).toContainText(VOTE_CONFIG.mustGo.label);
+
+    await voteButton(page, "interested").click();
+
+    await expect(ownGroupVote).toContainText(VOTE_CONFIG.interested.label);
 
     await page.reload();
 
-    await expect(voteButton(page, "mustGo")).toHaveAttribute(
+    await expect(voteButton(page, "interested")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await expect(voteButton(page, "interested")).toHaveAttribute(
+    await expect(voteButton(page, "mustGo")).toHaveAttribute(
       "aria-pressed",
       "false",
     );
@@ -87,12 +93,9 @@ test.describe("Set detail page", () => {
     baseURL,
     storageState,
   }) => {
-    const contextOptions = { baseURL, storageState };
-    const [author, member, outsider] = await Promise.all([
-      openSignedInPage(browser, contextOptions),
-      openSignedInPage(browser, contextOptions),
-      openSignedInPage(browser, contextOptions),
-    ]);
+    const author = await newSignedInPage(browser, baseURL, storageState);
+    const member = await newSignedInPage(browser, baseURL, storageState);
+    const outsider = await newSignedInPage(browser, baseURL, storageState);
     const { groupId } = await createGroupWithMember(author.email);
     await addMemberToGroup(groupId, member.email);
     const note = `Note from ${author.email}`;
@@ -114,7 +117,7 @@ test.describe("Set detail page", () => {
     await expect(outsider.page.getByText(note)).toHaveCount(0);
 
     await Promise.all(
-      [author, member, outsider].map(({ page }) => page.context().close()),
+      [author, member, outsider].map(({ context }) => context.close()),
     );
   });
 });
@@ -129,14 +132,4 @@ async function goToSet(page: Page, set: { name: string; path: string }) {
 
 function voteButton(page: Page, voteType: VoteType) {
   return page.getByTitle(VOTE_CONFIG[voteType].label, { exact: true });
-}
-
-async function openSignedInPage(
-  browser: Browser,
-  contextOptions: BrowserContextOptions,
-) {
-  const context = await browser.newContext(contextOptions);
-  const page = await context.newPage();
-  const email = await signIn(page);
-  return { page, email };
 }

@@ -51,7 +51,10 @@ function SetGroupVotingContent({
   const activeGroup = groups.find((g) => g.id === activeGroupId);
 
   return (
-    <Card className="bg-surface-raised backdrop-blur-md border">
+    <Card
+      className="bg-surface-raised backdrop-blur-md border"
+      data-testid="group-voting"
+    >
       <CardHeader>
         <CardTitle className="text-foreground flex items-center gap-2">
           <Users className="h-5 w-5" />

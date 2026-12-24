@@ -4,8 +4,9 @@ export type Vote = Tables<"votes">;
 
 export const groupVotesKeys = {
   all: ["groups"] as const,
+  bySet: (setId: string) => [...groupVotesKeys.all, "votes", setId] as const,
   votes: (setId: string, groupId: string) =>
-    [...groupVotesKeys.all, "votes", setId, groupId] as const,
+    [...groupVotesKeys.bySet(setId), groupId] as const,
 };
 
 export const userVotesKeys = {

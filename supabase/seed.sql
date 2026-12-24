@@ -666,3 +666,35 @@ ON CONFLICT (id) DO UPDATE SET
   schedule_reveal_level = EXCLUDED.schedule_reveal_level,
   phase_override = EXCLUDED.phase_override,
   updated_at = now();
+
+-- 4. Set detail page fixtures (tests/e2e/set-detail.spec.ts): one timed set
+--    whose artist has genre and streaming links, and one set with no times.
+INSERT INTO public.festivals (id, name, slug, description, published, timezone, created_at, updated_at) VALUES
+  ('d9100000-0000-0000-0000-000000000004', '[TEST] Set Detail Festival', 'test-set-detail', 'Synthetic festival for set detail page coverage.', true, 'UTC', now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.festival_editions (id, festival_id, year, slug, name, description, location, start_date, end_date, published, schedule_reveal_level, phase_override, created_at, updated_at) VALUES
+  ('d9200000-0000-0000-0000-000000000005', 'd9100000-0000-0000-0000-000000000004', 2025, '2025', '[TEST] Set Detail Festival 2025', 'Fully revealed edition for set detail page coverage.', 'Testland', '2025-08-08', '2025-08-09', true, 'full', 'live', now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.stages (id, name, slug, festival_edition_id, created_at, updated_at) VALUES
+  ('d9300000-0000-0000-0000-000000000005', 'Detail Stage', 'detail-stage', 'd9200000-0000-0000-0000-000000000005', now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.artists (id, name, slug, description, spotify_url, soundcloud_url, added_by, created_at, updated_at) VALUES
+  ('d9400000-0000-0000-0000-000000000005', '[TEST] Detail Artist', 'test-detail-artist', 'Synthetic artist with streaming links.', 'https://open.spotify.com/artist/testdetail', 'https://soundcloud.com/testdetail', '11111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.artist_music_genres (artist_id, music_genre_id) VALUES
+  ('d9400000-0000-0000-0000-000000000005', (SELECT id FROM public.music_genres WHERE name = 'Techno'))
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sets (id, name, slug, festival_edition_id, stage_id, time_start, time_end, description, created_by, created_at, updated_at) VALUES
+  ('d9500000-0000-0000-0000-000000000101', '[TEST] Detail Timed Set', 'test-detail-timed-set', 'd9200000-0000-0000-0000-000000000005', 'd9300000-0000-0000-0000-000000000005', '2025-08-08 20:00:00+00', '2025-08-08 21:30:00+00', 'Synthetic timed set.', '11111111-1111-1111-1111-111111111111', now(), now()),
+  ('d9500000-0000-0000-0000-000000000102', '[TEST] Detail Untimed Set', 'test-detail-untimed-set', 'd9200000-0000-0000-0000-000000000005', 'd9300000-0000-0000-0000-000000000005', NULL, NULL, 'Synthetic set with no schedule.', '11111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.set_artists (set_id, artist_id, role, created_at) VALUES
+  ('d9500000-0000-0000-0000-000000000101', 'd9400000-0000-0000-0000-000000000005', 'performer', now()),
+  ('d9500000-0000-0000-0000-000000000102', 'd9400000-0000-0000-0000-000000000005', 'performer', now())
+ON CONFLICT DO NOTHING;

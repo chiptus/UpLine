@@ -78,6 +78,7 @@ function VoteButton({ voteType, isActive, onClick, count }: VoteButtonProps) {
       onClick={onClick}
       className={isActive ? config.buttonSelected : config.buttonUnselected}
       title={config.label}
+      aria-pressed={isActive}
     >
       <IconComponent className="h-4 w-4 mr-1" />
       <span className="hidden sm:inline">

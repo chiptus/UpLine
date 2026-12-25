@@ -56,11 +56,16 @@ Project Settings → Environment Variables. For each Supabase var, add it twice:
 - **Supabase CLI** + **Docker** (for `supabase start`)
 - **Postgres client tools** for the sync script: `brew install libpq` on macOS (and add `/opt/homebrew/opt/libpq/bin` to your PATH), `apt-get install postgresql-client` on Debian.
 - Copy env templates and let direnv load them:
+
   ```bash
   cp .envrc.example .envrc                 # local supabase + shared secrets
   cp scripts/.envrc.example scripts/.envrc # prod + staging direct DB connection strings (for sync script)
   direnv allow
+  direnv allow scripts
   ```
+
+  Keep the prod and staging connection strings in `scripts/.envrc`, never in the root one. direnv hands a folder's variables to everything started there, so in the root file they would reach every Claude session too. Run the database scripts from that folder, e.g. `cd scripts && pnpm run db:sync:staging`.
+
   For `pnpm run dev:staging`, temporarily point `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` in `.envrc` at the staging project instead — direnv vars apply regardless of Vite `--mode`, so these two aren't mode-scoped.
 
 ## Day-to-day commands

@@ -143,7 +143,8 @@ INSERT INTO public.artists (
    'https://open.spotify.com/artist/8901234', 'https://soundcloud.com/shpongle', now(), 'shpongle'),
   ('aaaaaccc-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Floating Points', 'British electronic musician and neuroscientist', 
    'Club Stage', '2025-07-14 21:30:00+00', '2025-07-14 23:00:00+00', '11111111-1111-1111-1111-111111111111',
-   'https://open.spotify.com/artist/9012345', 'https://soundcloud.com/floatingpoints', now(), 'floating-points');
+   'https://open.spotify.com/artist/9012345', 'https://soundcloud.com/floatingpoints', now(), 'floating-points')
+ON CONFLICT (id) DO NOTHING;
 
 
 
@@ -168,11 +169,13 @@ INSERT INTO public.artist_music_genres (artist_id, music_genre_id) VALUES
   ('aaaaaaa8-aaaa-aaaa-aaaa-aaaaaaaaaaaa', (SELECT id FROM music_genres WHERE name = 'Electronic')),
   ('aaaaaaa9-aaaa-aaaa-aaaa-aaaaaaaaaaaa', (SELECT id FROM music_genres WHERE name = 'House')),
   ('aaaaaaab-aaaa-aaaa-aaaa-aaaaaaaaaaaa', (SELECT id FROM music_genres WHERE name = 'Experimental')),
-  ('aaaaaccc-aaaa-aaaa-aaaa-aaaaaaaaaaaa', (SELECT id FROM music_genres WHERE name = 'Experimental'));
+  ('aaaaaccc-aaaa-aaaa-aaaa-aaaaaaaaaaaa', (SELECT id FROM music_genres WHERE name = 'Experimental'))
+ON CONFLICT (artist_id, music_genre_id) DO NOTHING;
 
 -- Insert festival (with unique slug to avoid conflicts)
 INSERT INTO public.festivals (id, name, slug, description, published, created_at, updated_at) VALUES 
-  ('f1111111-1111-1111-1111-111111111111', '[TEST] Test festival', 'test', 'Electronic music festival in beautiful Portuguese countryside', true, now(), now());
+  ('f1111111-1111-1111-1111-111111111111', '[TEST] Test festival', 'test', 'Electronic music festival in beautiful Portuguese countryside', true, now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Update festival info with description and sample data (festival_info record already created by migration trigger)
 UPDATE public.festival_info 
@@ -183,36 +186,42 @@ SET info_text = '<p>Psychedelic music festival in Portugal</p><p>Experience thre
 WHERE festival_id = 'f1111111-1111-1111-1111-111111111111';
 
 -- Insert sample custom links for the festival
-INSERT INTO public.custom_links (festival_id, title, url, display_order, created_at, updated_at) VALUES 
-  ('f1111111-1111-1111-1111-111111111111', 'Website', 'https://testfestival.com', 0, now(), now()),
-  ('f1111111-1111-1111-1111-111111111111', 'Tickets', 'https://testfestival.com/tickets', 1, now(), now()),
-  ('f1111111-1111-1111-1111-111111111111', 'Transport', 'https://testfestival.com/travel', 2, now(), now());
+INSERT INTO public.custom_links (id, festival_id, title, url, display_order, created_at, updated_at) VALUES 
+  ('b1000000-0000-0000-0000-000000000001', 'f1111111-1111-1111-1111-111111111111', 'Website', 'https://testfestival.com', 0, now(), now()),
+  ('b1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'Tickets', 'https://testfestival.com/tickets', 1, now(), now()),
+  ('b1000000-0000-0000-0000-000000000003', 'f1111111-1111-1111-1111-111111111111', 'Transport', 'https://testfestival.com/travel', 2, now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Insert festival edition
 -- phase_override pins the derived festival phase to "live" so e2e voting
 -- tests stay stable regardless of how far the seeded 2025 dates drift into
 -- the past relative to real wall-clock time (see ADR-0003, ADR-0004).
 INSERT INTO public.festival_editions (id, festival_id, year, slug, name, description, location, start_date, end_date, published, schedule_reveal_level, phase_override, created_at, updated_at) VALUES
-  ('e1111111-1111-1111-1111-111111111111', 'f1111111-1111-1111-1111-111111111111', 2025, '2025', '[TEST] Boom Festival 2025', 'The 2025 edition of Boom Festival', 'Idanha-a-Nova, Portugal', '2025-07-12', '2025-07-14', true, 'full', 'live', now(), now());
+  ('e1111111-1111-1111-1111-111111111111', 'f1111111-1111-1111-1111-111111111111', 2025, '2025', '[TEST] Boom Festival 2025', 'The 2025 edition of Boom Festival', 'Idanha-a-Nova, Portugal', '2025-07-12', '2025-07-14', true, 'full', 'live', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Insert stages
 INSERT INTO public.stages (id, name, slug, festival_edition_id, created_at, updated_at) VALUES
   ('11111111-1111-1111-1111-11111111111a', 'Main Stage', 'main-stage', 'e1111111-1111-1111-1111-111111111111', now(), now()),
   ('22222222-2222-2222-2222-22222222222b', 'Club Stage', 'club-stage', 'e1111111-1111-1111-1111-111111111111', now(), now()),
-  ('33333333-3333-3333-3333-33333333333c', 'Ambient Garden', 'ambient-garden', 'e1111111-1111-1111-1111-111111111111', now(), now());
+  ('33333333-3333-3333-3333-33333333333c', 'Ambient Garden', 'ambient-garden', 'e1111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Second festival + edition dedicated to Post-Festival phase e2e coverage
 -- (rating.spec.ts). Kept separate from "Boom Festival 2025" above so the
 -- voting suite's phase_override = 'live' never has to fight with the
 -- rating suite's phase_override = 'post-festival' on the same row.
 INSERT INTO public.festivals (id, name, slug, description, published, created_at, updated_at) VALUES
-  ('f2222222-2222-2222-2222-222222222222', '[TEST] Post Festival Test', 'post-test', 'Festival edition used to test the Post-Festival retrospective rating UI', true, now(), now());
+  ('f2222222-2222-2222-2222-222222222222', '[TEST] Post Festival Test', 'post-test', 'Festival edition used to test the Post-Festival retrospective rating UI', true, now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.festival_editions (id, festival_id, year, slug, name, description, location, start_date, end_date, published, schedule_reveal_level, phase_override, created_at, updated_at) VALUES
-  ('e2222222-2222-2222-2222-222222222222', 'f2222222-2222-2222-2222-222222222222', 2025, '2025', '[TEST] Post Festival Test 2025', 'Edition pinned to the post-festival phase for rating e2e tests', 'Idanha-a-Nova, Portugal', '2025-07-12', '2025-07-14', true, 'full', 'post-festival', now(), now());
+  ('e2222222-2222-2222-2222-222222222222', 'f2222222-2222-2222-2222-222222222222', 2025, '2025', '[TEST] Post Festival Test 2025', 'Edition pinned to the post-festival phase for rating e2e tests', 'Idanha-a-Nova, Portugal', '2025-07-12', '2025-07-14', true, 'full', 'post-festival', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.stages (id, name, slug, festival_edition_id, created_at, updated_at) VALUES
-  ('21111111-1111-1111-1111-11111111111a', 'Main Stage', 'main-stage', 'e2222222-2222-2222-2222-222222222222', now(), now());
+  ('21111111-1111-1111-1111-11111111111a', 'Main Stage', 'main-stage', 'e2222222-2222-2222-2222-222222222222', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Four distinct sets, one per rating.spec.ts scenario, so parallel/serial
 -- tests never race over the same set_ratings row (mirrors voting.spec.ts).
@@ -220,13 +229,15 @@ INSERT INTO public.sets (id, name, slug, festival_edition_id, stage_id, time_sta
   ('21111111-1111-1111-1111-111111111111', 'Maya Jane Coles', 'maya-jane-coles-set', 'e2222222-2222-2222-2222-222222222222', '21111111-1111-1111-1111-11111111111a', '2025-07-12 22:00:00+00', '2025-07-12 23:30:00+00', 'British DJ and producer known for her deep house and techno sets', '11111111-1111-1111-1111-111111111111', now(), now()),
   ('22222222-2222-2222-2222-222222222223', 'Ben Böhmer', 'ben-bohmer-set', 'e2222222-2222-2222-2222-222222222222', '21111111-1111-1111-1111-11111111111a', '2025-07-12 20:00:00+00', '2025-07-12 21:30:00+00', 'German melodic house and techno producer', '11111111-1111-1111-1111-111111111111', now(), now()),
   ('23333333-3333-3333-3333-333333333333', 'Kiara Scuro', 'kiara-scuro-set', 'e2222222-2222-2222-2222-222222222222', '21111111-1111-1111-1111-11111111111a', '2025-07-12 23:30:00+00', '2025-07-13 01:00:00+00', 'Rising star in dark techno', '11111111-1111-1111-1111-111111111111', now(), now()),
-  ('24444444-4444-4444-4444-444444444444', 'Nils Frahm', 'nils-frahm-set', 'e2222222-2222-2222-2222-222222222222', '21111111-1111-1111-1111-11111111111a', '2025-07-12 18:00:00+00', '2025-07-12 19:30:00+00', 'Ambient electronic composer and pianist', '11111111-1111-1111-1111-111111111111', now(), now());
+  ('24444444-4444-4444-4444-444444444444', 'Nils Frahm', 'nils-frahm-set', 'e2222222-2222-2222-2222-222222222222', '21111111-1111-1111-1111-11111111111a', '2025-07-12 18:00:00+00', '2025-07-12 19:30:00+00', 'Ambient electronic composer and pianist', '11111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.set_artists (set_id, artist_id, role, created_at) VALUES
   ('21111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'performer', now()),
   ('22222222-2222-2222-2222-222222222223', 'a2222222-2222-2222-2222-222222222222', 'performer', now()),
   ('23333333-3333-3333-3333-333333333333', 'a3333333-3333-3333-3333-333333333333', 'performer', now()),
-  ('24444444-4444-4444-4444-444444444444', 'a4444444-4444-4444-4444-444444444444', 'performer', now());
+  ('24444444-4444-4444-4444-444444444444', 'a4444444-4444-4444-4444-444444444444', 'performer', now())
+ON CONFLICT (set_id, artist_id) DO NOTHING;
 
 -- Insert sets (one for each artist, using their name and schedule)
 INSERT INTO public.sets (id, name, slug, festival_edition_id, stage_id, time_start, time_end, description, created_by, created_at, updated_at) VALUES 
@@ -254,7 +265,8 @@ INSERT INTO public.sets (id, name, slug, festival_edition_id, stage_id, time_sta
   ('aaaaaaac-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Ott', 'ott-set', 'e1111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-33333333333c', '2025-07-14 16:00:00+00', '2025-07-14 17:30:00+00', 'British dub and psychedelic producer', '11111111-1111-1111-1111-111111111111', now(), now()),
   ('aaaaaaad-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Hybrid Minds', 'hybrid-minds-set', 'e1111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-22222222222b', '2025-07-14 19:00:00+00', '2025-07-14 20:30:00+00', 'British liquid drum and bass duo', '11111111-1111-1111-1111-111111111111', now(), now()),
   ('aaaaaaae-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Tourist', 'tourist-set', 'e1111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-22222222222b', '2025-07-14 17:30:00+00', '2025-07-14 18:30:00+00', 'British electronic music producer', '11111111-1111-1111-1111-111111111111', now(), now()),
-  ('aaaaaaaf-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Floating Points', 'floating-points-set', 'e1111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-22222222222b', '2025-07-14 21:30:00+00', '2025-07-14 23:00:00+00', 'British electronic musician and neuroscientist', '11111111-1111-1111-1111-111111111111', now(), now());
+  ('aaaaaaaf-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Floating Points', 'floating-points-set', 'e1111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-22222222222b', '2025-07-14 21:30:00+00', '2025-07-14 23:00:00+00', 'British electronic musician and neuroscientist', '11111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Link each artist to their corresponding set
 INSERT INTO public.set_artists (set_id, artist_id, role, created_at) VALUES 
@@ -277,39 +289,44 @@ INSERT INTO public.set_artists (set_id, artist_id, role, created_at) VALUES
   ('88888888-8888-8888-8888-888888888888', 'aaaaaaa8-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'performer', now()),
   ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'aaaaaaa9-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'performer', now()),
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'aaaaaaab-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'performer', now()),
-  ('aaaaaaaf-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaccc-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'performer', now());
+  ('aaaaaaaf-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaccc-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'performer', now())
+ON CONFLICT (set_id, artist_id) DO NOTHING;
 
 -- Artist-less non-music fixtures (tests/e2e/nonmusic-sets.spec.ts):
 -- a typed workshop with an external link, and an untyped legacy set —
 -- both have zero set_artists rows on purpose.
 INSERT INTO public.sets (id, name, slug, festival_edition_id, stage_id, time_start, time_end, description, set_type, external_url, created_by, created_at, updated_at) VALUES
   ('31111111-1111-1111-1111-111111111111', 'Morning Yoga Workshop', 'morning-yoga-workshop', 'e1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-11111111111a', '2025-07-13 09:00:00+00', '2025-07-13 10:30:00+00', 'Start the day with a gentle vinyasa flow. All levels welcome.', 'workshop', 'https://example.com/yoga-signup', '11111111-1111-1111-1111-111111111111', now(), now()),
-  ('32222222-2222-2222-2222-222222222222', 'Mystery Closing Ritual', 'mystery-closing-ritual', 'e1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-11111111111a', '2025-07-14 02:30:00+00', '2025-07-14 03:30:00+00', 'A surprise ceremony to close the festival.', NULL, NULL, '11111111-1111-1111-1111-111111111111', now(), now());
+  ('32222222-2222-2222-2222-222222222222', 'Mystery Closing Ritual', 'mystery-closing-ritual', 'e1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-11111111111a', '2025-07-14 02:30:00+00', '2025-07-14 03:30:00+00', 'A surprise ceremony to close the festival.', NULL, NULL, '11111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Insert sample artist notes
-INSERT INTO public.artist_notes (user_id, artist_id, note_content, created_at) VALUES 
-  ('11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Absolutely incredible live performer! Her set at Fabric was life-changing.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a7777777-7777-7777-7777-777777777777', 'Perfect for sunset vibes. His melodic progressions are unmatched.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a5555555-5555-5555-5555-555555555555', 'Raw, powerful techno. Always brings the energy!', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a6666666-6666-6666-6666-666666666666', 'His live setup is incredible. Real instruments mixed with electronic production.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a4444444-4444-4444-4444-444444444444', 'Perfect for late night ambient sessions. Very meditative.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a8888888-8888-8888-8888-888888888888', 'Belgian bass master! His liquid DnB sets are smooth as silk.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a2222222-2222-2222-2222-222222222222', 'Melodic house perfection. Every track tells a story.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'a9999999-9999-9999-9999-999999999999', 'Simon is a genius. His live band setup brings electronic music to life.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'aaaaaaa5-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Best liquid DnB in the scene right now. Their Hospital Records releases are gold.', now()),
-  ('11111111-1111-1111-1111-111111111111', 'aaaaaaa9-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'UK garage meets house perfection. Brothers know how to move a crowd!', now());
+INSERT INTO public.artist_notes (id, user_id, artist_id, note_content, created_at) VALUES 
+  ('b2000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Absolutely incredible live performer! Her set at Fabric was life-changing.', now()),
+  ('b2000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'a7777777-7777-7777-7777-777777777777', 'Perfect for sunset vibes. His melodic progressions are unmatched.', now()),
+  ('b2000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'a5555555-5555-5555-5555-555555555555', 'Raw, powerful techno. Always brings the energy!', now()),
+  ('b2000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'a6666666-6666-6666-6666-666666666666', 'His live setup is incredible. Real instruments mixed with electronic production.', now()),
+  ('b2000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'a4444444-4444-4444-4444-444444444444', 'Perfect for late night ambient sessions. Very meditative.', now()),
+  ('b2000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'a8888888-8888-8888-8888-888888888888', 'Belgian bass master! His liquid DnB sets are smooth as silk.', now()),
+  ('b2000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'a2222222-2222-2222-2222-222222222222', 'Melodic house perfection. Every track tells a story.', now()),
+  ('b2000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'a9999999-9999-9999-9999-999999999999', 'Simon is a genius. His live band setup brings electronic music to life.', now()),
+  ('b2000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'aaaaaaa5-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Best liquid DnB in the scene right now. Their Hospital Records releases are gold.', now()),
+  ('b2000000-0000-0000-0000-000000000010', '11111111-1111-1111-1111-111111111111', 'aaaaaaa9-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'UK garage meets house perfection. Brothers know how to move a crowd!', now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Dedicated fixtures for schedule reveal level e2e tests (tests/e2e/schedule-reveal-levels.spec.ts).
 -- One festival with four editions, one per schedule_reveal_level, so parallel
 -- test workers never need to mutate a shared row - each edition is read-only.
 INSERT INTO public.festivals (id, name, slug, description, published, created_at, updated_at) VALUES
-  ('c1000000-0000-0000-0000-000000000001', '[TEST] Reveal Test Festival', 'reveal-test', 'Fixture festival for schedule reveal level e2e tests', true, now(), now());
+  ('c1000000-0000-0000-0000-000000000001', '[TEST] Reveal Test Festival', 'reveal-test', 'Fixture festival for schedule reveal level e2e tests', true, now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.festival_editions (id, festival_id, year, slug, name, description, location, start_date, end_date, published, schedule_reveal_level, created_at, updated_at) VALUES
   ('c2000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 2099, 'draft', 'Reveal Test - Draft', 'Draft reveal level fixture', 'Nowhere', '2099-07-01', '2099-07-03', true, 'draft', now(), now()),
   ('c2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 2099, 'days', 'Reveal Test - Days', 'Days reveal level fixture', 'Nowhere', '2099-07-01', '2099-07-03', true, 'days', now(), now()),
   ('c2000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 2099, 'stages', 'Reveal Test - Stages', 'Stages reveal level fixture', 'Nowhere', '2099-07-01', '2099-07-03', true, 'stages', now(), now()),
-  ('c2000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000001', 2099, 'full', 'Reveal Test - Full', 'Full reveal level fixture', 'Nowhere', '2099-07-01', '2099-07-03', true, 'full', now(), now());
+  ('c2000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000001', 2099, 'full', 'Reveal Test - Full', 'Full reveal level fixture', 'Nowhere', '2099-07-01', '2099-07-03', true, 'full', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- Wipe any previously-seeded fixture stages/sets for this festival's
 -- editions first, so this block is safe to re-run even after an older
@@ -359,7 +376,8 @@ INSERT INTO public.stages (id, name, slug, festival_edition_id, created_at, upda
   ('c3000000-0000-0000-0000-0000000000c8', 'Fixture Stage', 'fixture-stage', 'c2000000-0000-0000-0000-000000000003', now(), now()),
   ('c3000000-0000-0000-0000-0000000000c9', 'Forest Stage', 'forest-stage', 'c2000000-0000-0000-0000-000000000003', now(), now()),
   ('c3000000-0000-0000-0000-0000000000ca', 'Lake Stage', 'lake-stage', 'c2000000-0000-0000-0000-000000000003', now(), now()),
-  ('c3000000-0000-0000-0000-000000000004', 'Fixture Stage', 'fixture-stage', 'c2000000-0000-0000-0000-000000000004', now(), now());
+  ('c3000000-0000-0000-0000-000000000004', 'Fixture Stage', 'fixture-stage', 'c2000000-0000-0000-0000-000000000004', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 -- "days" and "stages" editions each get 3 stages x 3 days x 2 sets so
 -- the day-grouped lineup and stage x day grid both have plenty to show.
@@ -405,7 +423,8 @@ INSERT INTO public.sets (id, name, slug, festival_edition_id, stage_id, time_sta
   ('c4000000-0000-0000-0000-000000000074', 'Copper Bloom', 'copper-bloom-stages', 'c2000000-0000-0000-0000-000000000003', 'c3000000-0000-0000-0000-0000000000ca', '2099-07-02 20:00:00+00', '2099-07-02 21:00:00+00', 'Fixture set for stages reveal level', '11111111-1111-1111-1111-111111111111', now(), now()),
   ('c4000000-0000-0000-0000-000000000075', 'Drift King', 'drift-king-stages', 'c2000000-0000-0000-0000-000000000003', 'c3000000-0000-0000-0000-0000000000ca', '2099-07-03 18:00:00+00', '2099-07-03 19:00:00+00', 'Fixture set for stages reveal level', '11111111-1111-1111-1111-111111111111', now(), now()),
   ('c4000000-0000-0000-0000-000000000076', 'Violet Static', 'violet-static-stages', 'c2000000-0000-0000-0000-000000000003', 'c3000000-0000-0000-0000-0000000000ca', '2099-07-03 20:00:00+00', '2099-07-03 21:00:00+00', 'Fixture set for stages reveal level', '11111111-1111-1111-1111-111111111111', now(), now()),
-  ('c4000000-0000-0000-0000-000000000fff', 'Fixture Set Full', 'fixture-set-full', 'c2000000-0000-0000-0000-000000000004', 'c3000000-0000-0000-0000-000000000004', '2099-07-01 20:00:00+00', '2099-07-01 21:00:00+00', 'Fixture set for full reveal level', '11111111-1111-1111-1111-111111111111', now(), now());
+  ('c4000000-0000-0000-0000-000000000fff', 'Fixture Set Full', 'fixture-set-full', 'c2000000-0000-0000-0000-000000000004', 'c3000000-0000-0000-0000-000000000004', '2099-07-01 20:00:00+00', '2099-07-01 21:00:00+00', 'Fixture set for full reveal level', '11111111-1111-1111-1111-111111111111', now(), now())
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.set_artists (set_id, artist_id, role, created_at) VALUES
   ('c4000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', 'performer', now()),
@@ -444,7 +463,8 @@ INSERT INTO public.set_artists (set_id, artist_id, role, created_at) VALUES
   ('c4000000-0000-0000-0000-000000000074', 'c5000000-0000-0000-0000-000000000010', 'performer', now()),
   ('c4000000-0000-0000-0000-000000000075', 'c5000000-0000-0000-0000-000000000011', 'performer', now()),
   ('c4000000-0000-0000-0000-000000000076', 'c5000000-0000-0000-0000-000000000012', 'performer', now()),
-  ('c4000000-0000-0000-0000-000000000fff', 'c5000000-0000-0000-0000-000000000001', 'performer', now());
+  ('c4000000-0000-0000-0000-000000000fff', 'c5000000-0000-0000-0000-000000000001', 'performer', now())
+ON CONFLICT (set_id, artist_id) DO NOTHING;
 
 -- Synthetic [TEST] festivals: names prefixed "[TEST] " and slugs prefixed
 -- "test-" so they're unmistakable everywhere they land, including staging

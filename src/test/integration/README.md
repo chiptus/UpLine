@@ -52,3 +52,9 @@ token via the service-role admin API and redeems it with the same
 polls the local stack's Mailpit inbox — appropriate for an end-to-end
 flow test, far too slow for a hook-level integration test that just needs
 _some_ authenticated session.
+
+## Seed replay
+
+`seedReplay.integration.test.ts` shells out to `psql` to re-apply
+`supabase/seed.sql`, so `psql` must be on your `PATH`. New `INSERT`s in the
+seed need a fixed key and an `ON CONFLICT` clause to keep it passing.

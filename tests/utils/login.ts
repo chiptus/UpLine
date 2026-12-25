@@ -74,9 +74,14 @@ export async function newSignedInPage(
   storageState: BrowserContextOptions["storageState"],
 ): Promise<{ context: BrowserContext; page: Page; email: string }> {
   const context = await browser.newContext({ baseURL, storageState });
-  const page = await context.newPage();
-  const email = await signIn(page);
-  return { context, page, email };
+  try {
+    const page = await context.newPage();
+    const email = await signIn(page);
+    return { context, page, email };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }
 
 export async function signOut(page: Page) {

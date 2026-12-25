@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../fixtures/setDetail";
-import { usernameFromEmail } from "../utils/login";
+import { signIn, usernameFromEmail } from "../utils/login";
 import { addMemberToGroup, createGroupWithMember } from "../utils/groups";
 import { VOTE_CONFIG, type VoteType } from "../../src/lib/votes/config";
 
@@ -47,10 +47,11 @@ test.describe("Set detail page", () => {
   });
 
   test("keeps a vote in sync with the group's votes and persists it", async ({
-    newUser,
+    page,
     setDetail,
   }) => {
-    const { page, email } = await newUser();
+    // The built-in page, unlike newUser's contexts, records a video on failure.
+    const email = await signIn(page);
     await createGroupWithMember(email);
     await goToSet(page, setDetail.timedSet);
 

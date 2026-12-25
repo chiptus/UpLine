@@ -21,14 +21,22 @@ function applySeed() {
   psql(["--single-transaction", "--file", SEED_PATH]);
 }
 
+/** Row count and identity hash per seeded table. */
 function snapshotRows() {
+  // set_artists is identified by its link: the seed deletes and reinserts some
+  // sets, so those rows get new surrogate ids on every replay.
   return psql([
     "--tuples-only",
     "--command",
     `SELECT format('%s.%s', table_schema, table_name),
        query_to_xml(
-         format($q$SELECT count(*), md5(string_agg(to_jsonb(t)->>'id', ','
-           ORDER BY to_jsonb(t)->>'id')) AS ids FROM %I.%I t$q$,
+         format(
+           $q$SELECT count(*), md5(string_agg(%1$s, ',' ORDER BY %1$s)) AS ids
+             FROM %2$I.%3$I t$q$,
+           CASE table_name
+             WHEN 'set_artists' THEN $k$concat(t.set_id, t.artist_id)$k$
+             ELSE $k$to_jsonb(t)->>'id'$k$
+           END,
            table_schema, table_name),
          false, true, '')
      FROM information_schema.tables

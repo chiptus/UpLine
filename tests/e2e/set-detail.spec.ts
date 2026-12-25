@@ -1,62 +1,58 @@
-import { test, expect, type Page } from "@playwright/test";
-import {
-  generateTestEmail,
-  newSignedInPage,
-  signIn,
-  usernameFromEmail,
-} from "../utils/login";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../fixtures/setDetail";
+import { usernameFromEmail } from "../utils/login";
 import { addMemberToGroup, createGroupWithMember } from "../utils/groups";
 import { VOTE_CONFIG, type VoteType } from "../../src/lib/votes/config";
-
-// Seeded via supabase/seed.sql: "[TEST] Set Detail Festival", UTC, fully revealed.
-const SETS_PATH = "/festivals/test-set-detail/editions/2025/sets";
-const TIMED_SET = {
-  name: "[TEST] Detail Timed Set",
-  path: `${SETS_PATH}/test-detail-timed-set`,
-};
-const UNTIMED_SET = {
-  name: "[TEST] Detail Untimed Set",
-  path: `${SETS_PATH}/test-detail-untimed-set`,
-};
 
 test.describe("Set detail page", () => {
   test("shows the set's name, day and time, stage and genres", async ({
     page,
+    setDetail,
   }) => {
-    await goToSet(page, TIMED_SET);
+    await goToSet(page, setDetail.timedSet);
 
-    await expect(page.getByRole("group", { name: "Set time" })).toContainText(
-      "Aug 8, 20:00 - 21:30",
-    );
-    await expect(page.getByText("Detail Stage")).toBeVisible();
-    await expect(page.getByText("Techno", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Set schedule" }),
+    ).toContainText("Aug 8, 20:00 - 21:30");
+    await expect(page.getByText(setDetail.stage.name)).toBeVisible();
+    await expect(
+      page.getByText(setDetail.genre, { exact: true }),
+    ).toBeVisible();
   });
 
-  test("links to the artist's streaming profiles", async ({ page }) => {
-    await goToSet(page, TIMED_SET);
+  test("links to the artist's streaming profiles", async ({
+    page,
+    setDetail,
+  }) => {
+    await goToSet(page, setDetail.timedSet);
 
     await expect(
       page.getByRole("link", { name: /open in spotify/i }),
-    ).toHaveAttribute("href", "https://open.spotify.com/artist/testdetail");
+    ).toHaveAttribute("href", setDetail.artist.spotifyUrl);
     await expect(
       page.getByRole("link", { name: /open in soundcloud/i }),
-    ).toHaveAttribute("href", "https://soundcloud.com/testdetail");
+    ).toHaveAttribute("href", setDetail.artist.soundcloudUrl);
   });
 
-  test("renders an untimed set without a schedule row", async ({ page }) => {
-    await goToSet(page, UNTIMED_SET);
+  test("renders an untimed set without a schedule row", async ({
+    page,
+    setDetail,
+  }) => {
+    await goToSet(page, setDetail.untimedSet);
 
-    await expect(page.getByText("Detail Stage")).toBeVisible();
-    await expect(page.getByRole("group", { name: "Set time" })).toHaveCount(0);
+    await expect(page.getByText(setDetail.stage.name)).toBeVisible();
+    await expect(page.getByRole("group", { name: "Set schedule" })).toHaveCount(
+      0,
+    );
   });
 
   test("keeps a vote in sync with the group's votes and persists it", async ({
-    page,
+    newUser,
+    setDetail,
   }) => {
-    const email = generateTestEmail();
-    await signIn(page, email);
+    const { page, email } = await newUser();
     await createGroupWithMember(email);
-    await goToSet(page, TIMED_SET);
+    await goToSet(page, setDetail.timedSet);
 
     const groupVoting = page.getByRole("region", { name: "Group Voting" });
     await expect(groupVoting).toContainText("No one in this group has voted");
@@ -89,36 +85,31 @@ test.describe("Set detail page", () => {
   });
 
   test("shows a note to fellow group members only", async ({
-    browser,
-    baseURL,
-    storageState,
+    newUser,
+    setDetail,
   }) => {
-    const author = await newSignedInPage(browser, baseURL, storageState);
-    const member = await newSignedInPage(browser, baseURL, storageState);
-    const outsider = await newSignedInPage(browser, baseURL, storageState);
+    const author = await newUser();
+    const member = await newUser();
+    const outsider = await newUser();
     const { groupId } = await createGroupWithMember(author.email);
     await addMemberToGroup(groupId, member.email);
     const note = `Note from ${author.email}`;
 
-    await goToSet(author.page, TIMED_SET);
+    await goToSet(author.page, setDetail.timedSet);
     await author.page.getByRole("button", { name: "Add Note" }).click();
     await author.page.getByPlaceholder(/add your thoughts/i).fill(note);
     await author.page.getByRole("button", { name: "Save Note" }).click();
     await expect(author.page.getByText(note)).toBeVisible();
 
-    await goToSet(member.page, TIMED_SET);
+    await goToSet(member.page, setDetail.timedSet);
     await expect(member.page.getByText(note)).toBeVisible();
 
-    await goToSet(outsider.page, TIMED_SET);
+    await goToSet(outsider.page, setDetail.timedSet);
     // The button renders only once notes have loaded, so the absence is real.
     await expect(
       outsider.page.getByRole("button", { name: "Add Note" }),
     ).toBeVisible();
     await expect(outsider.page.getByText(note)).toHaveCount(0);
-
-    await Promise.all(
-      [author, member, outsider].map(({ context }) => context.close()),
-    );
   });
 });
 

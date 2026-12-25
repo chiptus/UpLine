@@ -69,7 +69,7 @@ export function SetInfoCard({
                   <div
                     className="flex items-center gap-2"
                     role="group"
-                    aria-label="Set time"
+                    aria-label="Set schedule"
                   >
                     <Clock className="h-4 w-4" />
                     <span className="text-sm">{scheduleFormatted}</span>

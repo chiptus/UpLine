@@ -1,12 +1,4 @@
-import {
-  test,
-  expect,
-  type Browser,
-  type BrowserContext,
-  type BrowserContextOptions,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { newSignedInPage, usernameFromEmail } from "../utils/login";
 
 test("group lifecycle: create, invite, join, isolate, leave", async ({

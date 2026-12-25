@@ -51,7 +51,11 @@ function SetGroupVotingContent({
   const activeGroup = groups.find((g) => g.id === activeGroupId);
 
   return (
-    <Card className="bg-surface-raised backdrop-blur-md border">
+    <Card
+      className="bg-surface-raised backdrop-blur-md border"
+      role="region"
+      aria-label="Group Voting"
+    >
       <CardHeader>
         <CardTitle className="text-foreground flex items-center gap-2">
           <Users className="h-5 w-5" />
@@ -108,26 +112,28 @@ function SetGroupVotingContent({
               <h4 className="text-foreground font-medium text-sm mb-2">
                 Individual Votes:
               </h4>
-              {groupVotes.map((vote) => {
-                const configKey = getVoteConfig(vote.vote_type);
-                const config = configKey ? VOTE_CONFIG[configKey] : null;
-                return (
-                  <div
-                    key={vote.user_id}
-                    className="flex items-center justify-between py-2 px-3 rounded-lg bg-surface"
-                  >
-                    <span className="text-muted-foreground">
-                      {vote.username || "Unknown User"}
-                    </span>
-                    <Badge
-                      className={`${config?.bgColor} ${config?.textColor} border-transparent flex items-center gap-1`}
+              <ul aria-label="Individual votes" className="space-y-2">
+                {groupVotes.map((vote) => {
+                  const configKey = getVoteConfig(vote.vote_type);
+                  const config = configKey ? VOTE_CONFIG[configKey] : null;
+                  return (
+                    <li
+                      key={vote.user_id}
+                      className="flex items-center justify-between py-2 px-3 rounded-lg bg-surface"
                     >
-                      {config && <config.icon className="h-3 w-3" />}
-                      {config?.label}
-                    </Badge>
-                  </div>
-                );
-              })}
+                      <span className="text-muted-foreground">
+                        {vote.username || "Unknown User"}
+                      </span>
+                      <Badge
+                        className={`${config?.bgColor} ${config?.textColor} border-transparent flex items-center gap-1`}
+                      >
+                        {config && <config.icon className="h-3 w-3" />}
+                        {config?.label}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </div>
         )}

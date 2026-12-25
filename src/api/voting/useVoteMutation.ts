@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { userVotesKeys } from "./types";
+import { groupVotesKeys, userVotesKeys } from "./types";
 import { setsKeys } from "@/api/sets/types";
 
 export async function vote(variables: {
@@ -108,6 +108,9 @@ export function useVoteMutation() {
       queryClient.invalidateQueries({ queryKey: setsKeys.all });
       queryClient.invalidateQueries({
         queryKey: setsKeys.detail(variables.setId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: groupVotesKeys.bySet(variables.setId),
       });
     },
   });

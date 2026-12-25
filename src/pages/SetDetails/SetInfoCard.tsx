@@ -66,7 +66,11 @@ export function SetInfoCard({
               <div className="flex flex-wrap gap-4 mb-4 text-muted-foreground">
                 {labels.stageId && <StagePin stageId={labels.stageId} />}
                 {scheduleFormatted && (
-                  <div className="flex items-center gap-2">
+                  <div
+                    className="flex items-center gap-2"
+                    role="group"
+                    aria-label="Set schedule"
+                  >
                     <Clock className="h-4 w-4" />
                     <span className="text-sm">{scheduleFormatted}</span>
                   </div>

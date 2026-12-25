@@ -1,13 +1,5 @@
-import {
-  test,
-  expect,
-  type Browser,
-  type BrowserContext,
-  type BrowserContextOptions,
-  type Locator,
-  type Page,
-} from "@playwright/test";
-import { signIn, usernameFromEmail } from "../utils/login";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { newSignedInPage, usernameFromEmail } from "../utils/login";
 
 test("group lifecycle: create, invite, join, isolate, leave", async ({
   browser,
@@ -129,16 +121,4 @@ test("group lifecycle: create, invite, join, isolate, leave", async ({
 
 function groupCard(page: Page, name: string): Locator {
   return page.locator('a[href^="/groups/"]').filter({ hasText: name });
-}
-
-// Opens a fresh, isolated browser context signed in as a new test user.
-async function newSignedInPage(
-  browser: Browser,
-  baseURL: string | undefined,
-  storageState: BrowserContextOptions["storageState"],
-): Promise<{ context: BrowserContext; page: Page; email: string }> {
-  const context = await browser.newContext({ baseURL, storageState });
-  const page = await context.newPage();
-  const email = await signIn(page);
-  return { context, page, email };
 }

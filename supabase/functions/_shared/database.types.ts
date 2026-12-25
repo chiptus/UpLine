@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18";
+    PostgrestVersion: "17.1";
   };
   graphql_public: {
     Tables: {
@@ -47,6 +47,7 @@ export type Database = {
           role: Database["public"]["Enums"]["admin_role"];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by: string;
@@ -70,6 +71,7 @@ export type Database = {
           id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           artist_id: string;
           created_at?: string;
@@ -99,6 +101,7 @@ export type Database = {
           id: string;
           music_genre_id: string;
         };
+        ComputedFields: never;
         Insert: {
           artist_id: string;
           created_at?: string;
@@ -137,6 +140,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           artist_id: string;
           created_at?: string;
@@ -173,6 +177,7 @@ export type Database = {
           time_start: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           added_by: string;
           archived?: boolean;
@@ -220,6 +225,7 @@ export type Database = {
           updated_at: string | null;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string | null;
           display_order?: number | null;
@@ -269,6 +275,7 @@ export type Database = {
           updated_at: string;
           year: number;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           created_at?: string;
@@ -326,6 +333,7 @@ export type Database = {
           map_image_url: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           facebook_url?: string | null;
@@ -370,6 +378,7 @@ export type Database = {
           timezone: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           created_at?: string;
@@ -398,6 +407,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      group_invite_redemptions: {
+        Row: {
+          invite_id: string;
+          redeemed_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          invite_id: string;
+          redeemed_at?: string;
+          user_id: string;
+        };
+        Update: {
+          invite_id?: string;
+          redeemed_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "group_invite_redemptions_invite_id_fkey";
+            columns: ["invite_id"];
+            isOneToOne: false;
+            referencedRelation: "group_invites";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       group_invites: {
         Row: {
           created_at: string;
@@ -410,6 +446,7 @@ export type Database = {
           max_uses: number | null;
           used_count: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by: string;
@@ -450,6 +487,7 @@ export type Database = {
           role: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           group_id: string;
           id?: string;
@@ -485,6 +523,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           created_at?: string;
@@ -514,6 +553,7 @@ export type Database = {
           id: string;
           name: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -539,6 +579,7 @@ export type Database = {
           use_24_hour: boolean;
           username: string | null;
         };
+        ComputedFields: never;
         Insert: {
           active_group_id?: string | null;
           active_scope?: Database["public"]["Enums"]["active_scope"] | null;
@@ -579,6 +620,7 @@ export type Database = {
           refresh_token: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           access_token?: string | null;
           expires_at?: string | null;
@@ -607,6 +649,7 @@ export type Database = {
           role: string | null;
           set_id: string;
         };
+        ComputedFields: never;
         Insert: {
           artist_id: string;
           created_at?: string;
@@ -647,6 +690,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -691,6 +735,7 @@ export type Database = {
           time_start: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           created_at?: string;
@@ -756,6 +801,7 @@ export type Database = {
           updated_at: string | null;
           username: string | null;
         };
+        ComputedFields: never;
         Insert: {
           artist_id: string;
           created_at?: string | null;
@@ -804,6 +850,7 @@ export type Database = {
           stage_order: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           color?: string | null;
@@ -837,6 +884,7 @@ export type Database = {
           user_id: string;
           vote_type: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;

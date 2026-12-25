@@ -25,7 +25,7 @@ test.describe("Set detail page", () => {
   }) => {
     await goToSet(page, TIMED_SET);
 
-    await expect(page.getByTestId("set-schedule")).toContainText(
+    await expect(page.getByRole("group", { name: "Set time" })).toContainText(
       "Aug 8, 20:00 - 21:30",
     );
     await expect(page.getByText("Detail Stage")).toBeVisible();
@@ -47,7 +47,7 @@ test.describe("Set detail page", () => {
     await goToSet(page, UNTIMED_SET);
 
     await expect(page.getByText("Detail Stage")).toBeVisible();
-    await expect(page.getByTestId("set-schedule")).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Set time" })).toHaveCount(0);
   });
 
   test("keeps a vote in sync with the group's votes and persists it", async ({
@@ -58,7 +58,7 @@ test.describe("Set detail page", () => {
     await createGroupWithMember(email);
     await goToSet(page, TIMED_SET);
 
-    const groupVoting = page.getByTestId("group-voting");
+    const groupVoting = page.getByRole("region", { name: "Group Voting" });
     await expect(groupVoting).toContainText("No one in this group has voted");
 
     await voteButton(page, "mustGo").click();
@@ -68,8 +68,8 @@ test.describe("Set detail page", () => {
       "true",
     );
     const ownGroupVote = groupVoting
-      .getByText(usernameFromEmail(email))
-      .locator("..");
+      .getByRole("listitem")
+      .filter({ hasText: usernameFromEmail(email) });
     await expect(ownGroupVote).toContainText(VOTE_CONFIG.mustGo.label);
 
     await voteButton(page, "interested").click();

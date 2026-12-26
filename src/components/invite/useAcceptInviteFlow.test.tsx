@@ -36,6 +36,22 @@ describe("useAcceptInviteFlow", () => {
     expect(mutate).toHaveBeenCalledTimes(1);
   });
 
+  it("submits again when another user signs in on the same page", async () => {
+    const { rerender } = renderHook(
+      (userId) => useAcceptInviteFlow("tok", userId, undefined),
+      { initialProps: "user-1" },
+    );
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+
+    rerender("user-2");
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+    expect(mutate.mock.lastCall?.[0]).toEqual({
+      token: "tok",
+      userId: "user-2",
+    });
+  });
+
   // Only the server knows whether this user is already a member or has used it.
   it("submits an exhausted invite so the server can answer for this user", async () => {
     validation = {

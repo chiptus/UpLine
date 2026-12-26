@@ -15,7 +15,7 @@ export function useAcceptInviteFlow(
   const inviteQuery = useInviteValidationQuery(inviteToken);
   const acceptMutation = useAcceptInviteMutation();
   const { mutate: acceptInvite } = acceptMutation;
-  const attemptedTokenRef = useRef<string | null>(null);
+  const attemptedRef = useRef<string | null>(null);
   // An exhausted link still goes to the server: members and past redeemers
   // get their own answer there, and it refuses anyone new.
   const isRedeemable =
@@ -24,7 +24,7 @@ export function useAcceptInviteFlow(
 
   const runAccept = useCallback(
     (currentUserId: string) => {
-      attemptedTokenRef.current = inviteToken;
+      attemptedRef.current = attemptKey(currentUserId, inviteToken);
       const groupName = inviteQuery.data?.group_name;
       acceptInvite(
         { token: inviteToken, userId: currentUserId },
@@ -50,11 +50,19 @@ export function useAcceptInviteFlow(
   );
 
   useEffect(() => {
-    if (!userId || !isRedeemable || attemptedTokenRef.current === inviteToken) {
+    if (
+      !userId ||
+      !isRedeemable ||
+      attemptedRef.current === attemptKey(userId, inviteToken)
+    ) {
       return;
     }
     runAccept(userId);
   }, [userId, inviteToken, isRedeemable, runAccept]);
 
   return { inviteQuery, acceptMutation, runAccept, isRedeemable };
+}
+
+function attemptKey(userId: string, inviteToken: string) {
+  return `${userId}:${inviteToken}`;
 }

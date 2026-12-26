@@ -8,6 +8,12 @@ describe("inviteFailureMessage", () => {
     );
   });
 
+  it("explains that a used-up link is at its limit", () => {
+    expect(inviteFailureMessage("invite_overused")).toMatch(
+      /reached its limit/i,
+    );
+  });
+
   it("passes other reasons through unchanged", () => {
     expect(inviteFailureMessage("invite_expired")).toBe("invite_expired");
   });

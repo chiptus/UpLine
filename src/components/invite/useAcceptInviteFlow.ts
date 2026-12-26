@@ -16,6 +16,11 @@ export function useAcceptInviteFlow(
   const acceptMutation = useAcceptInviteMutation();
   const { mutate: acceptInvite } = acceptMutation;
   const attemptedTokenRef = useRef<string | null>(null);
+  // An exhausted link still goes to the server: members and past redeemers
+  // get their own answer there, and it refuses anyone new.
+  const isRedeemable =
+    inviteQuery.data?.is_valid === true ||
+    inviteQuery.data?.reason === "invite_overused";
 
   const runAccept = useCallback(
     (currentUserId: string) => {
@@ -45,12 +50,11 @@ export function useAcceptInviteFlow(
   );
 
   useEffect(() => {
-    const isValid = inviteQuery.data?.is_valid === true;
-    if (!userId || !isValid || attemptedTokenRef.current === inviteToken) {
+    if (!userId || !isRedeemable || attemptedTokenRef.current === inviteToken) {
       return;
     }
     runAccept(userId);
-  }, [userId, inviteToken, inviteQuery.data, runAccept]);
+  }, [userId, inviteToken, isRedeemable, runAccept]);
 
-  return { inviteQuery, acceptMutation, runAccept };
+  return { inviteQuery, acceptMutation, runAccept, isRedeemable };
 }

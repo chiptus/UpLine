@@ -40,6 +40,23 @@ describe("useAcceptInviteMutation", () => {
     expect(await getUsedCount(link)).toBe(1);
   });
 
+  it("answers for the user's own history once the link is used up", async () => {
+    const userId = await signInAsTestUser();
+    const groupId = await createGroup(crypto.randomUUID());
+    const link = await createInvite(groupId, { maxUses: 1 });
+    const accept = renderAccept();
+
+    await accept(link, userId);
+    const result = await accept(link, userId);
+    expect(result.alreadyMember).toBe(true);
+
+    await leaveGroup(groupId, userId);
+    await expect(accept(link, userId)).rejects.toThrow(
+      /already used this invite/i,
+    );
+    expect(await getUsedCount(link)).toBe(1);
+  });
+
   it("won't redeem an invite on behalf of another user", async () => {
     await signInAsTestUser();
     const groupId = await createGroup(crypto.randomUUID());

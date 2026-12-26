@@ -63,5 +63,8 @@ export function inviteFailureMessage(reason: string): string {
   if (reason === "invite_already_used") {
     return "You've already used this invite link. Ask for a new invite to rejoin the group.";
   }
+  if (reason === "invite_overused") {
+    return "This invite link has reached its limit. Ask for a new invite to join the group.";
+  }
   return reason;
 }

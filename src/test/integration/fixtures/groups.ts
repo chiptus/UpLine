@@ -48,13 +48,17 @@ export async function addGroupMember(
 }
 
 /** Creates an invite link for `groupId` and returns its token. Cleaned up with its group. */
-export async function createInvite(groupId: string): Promise<string> {
+export async function createInvite(
+  groupId: string,
+  { maxUses = null }: { maxUses?: number | null } = {},
+): Promise<string> {
   const token = `scratch-invite-${crypto.randomUUID()}`;
 
   const { error } = await testSupabase.from("group_invites").insert({
     group_id: groupId,
     invite_token: token,
     created_by: SEEDED_USER_ID,
+    max_uses: maxUses,
   });
   if (error) throw error;
 

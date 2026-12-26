@@ -12,6 +12,9 @@ export interface AcceptInviteResult extends InviteUsageResult {
   alreadyMember: boolean;
 }
 
+/** The invite itself was refused, so submitting it again can only fail again. */
+export class InviteRejectedError extends Error {}
+
 async function acceptInvite({
   token,
   userId,
@@ -40,7 +43,7 @@ async function acceptInvite({
     return { ...result, alreadyMember: true };
   }
 
-  throw new Error(result.message);
+  throw new InviteRejectedError(inviteFailureMessage(result.message));
 }
 
 export function useAcceptInviteMutation() {
@@ -54,4 +57,14 @@ export function useAcceptInviteMutation() {
       }
     },
   });
+}
+
+export function inviteFailureMessage(reason: string): string {
+  if (reason === "invite_already_used") {
+    return "You've already used this invite link. Ask for a new invite to rejoin the group.";
+  }
+  if (reason === "invite_overused") {
+    return "This invite link has reached its limit. Ask for a new invite to join the group.";
+  }
+  return reason;
 }

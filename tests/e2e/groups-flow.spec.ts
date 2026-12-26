@@ -112,6 +112,26 @@ test("group lifecycle: create, invite, join, isolate, leave", async ({
 
       await expect(card).toHaveCount(0);
     });
+
+    await test.step("the link they joined with no longer lets them back in", async () => {
+      await joiner.page.goto(`/?invite=${inviteToken}`);
+
+      await expect(
+        joiner.page.getByText(/already used this invite link/),
+      ).toBeVisible();
+      await expect(
+        joiner.page.getByRole("button", { name: "Continue to app" }),
+      ).toBeVisible();
+      await expect(
+        joiner.page.getByRole("button", { name: "Try again" }),
+      ).toHaveCount(0);
+
+      await joiner.page.goto("/groups");
+      await expect(
+        joiner.page.getByRole("button", { name: "Create Group" }),
+      ).toBeVisible();
+      await expect(groupCard(joiner.page, groupName)).toHaveCount(0);
+    });
   } finally {
     await creator.context.close();
     await joiner.context.close();

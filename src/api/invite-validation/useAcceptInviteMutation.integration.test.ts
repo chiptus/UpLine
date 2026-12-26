@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcceptInviteMutation } from "./useAcceptInviteMutation";
 import { createQueryWrapper, testSupabase } from "@/test/integration/harness";
 import { signInAsTestUser } from "@/test/integration/fixtures/auth";
 import { createGroup, createInvite } from "@/test/integration/fixtures/groups";
+import type { Database } from "@/integrations/supabase/types";
+import { TEST_CONFIG } from "../../../tests/config/test-env";
 
 describe("useAcceptInviteMutation", () => {
   it("refuses the same link after leaving, but accepts another one", async () => {
@@ -57,6 +60,26 @@ describe("useAcceptInviteMutation", () => {
     expect(await getUsedCount(link)).toBe(1);
   });
 
+  it("lets only one of two simultaneous users take a single-use link", async () => {
+    const first = await createSignedInClient();
+    const second = await createSignedInClient();
+    const groupId = await createGroup(crypto.randomUUID());
+    const link = await createInvite(groupId, { maxUses: 1 });
+
+    const responses = await Promise.all(
+      [first, second].map(({ client, userId }) =>
+        client.rpc("use_invite_token", { token: link, user_id: userId }),
+      ),
+    );
+
+    expect(responses.map(({ data }) => data?.[0]?.success).sort()).toEqual([
+      false,
+      true,
+    ]);
+    expect(await getMemberIds(groupId)).toHaveLength(1);
+    expect(await getUsedCount(link)).toBe(1);
+  });
+
   it("won't redeem an invite on behalf of another user", async () => {
     await signInAsTestUser();
     const groupId = await createGroup(crypto.randomUUID());
@@ -81,6 +104,17 @@ function renderAccept() {
   return function accept(token: string, userId: string) {
     return act(() => result.current.mutateAsync({ token, userId }));
   };
+}
+
+/** Each user needs its own client, since the RPC only redeems for the caller. */
+async function createSignedInClient() {
+  const client = createClient<Database>(
+    TEST_CONFIG.SUPABASE_URL,
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const userId = await signInAsTestUser(client);
+  return { client, userId };
 }
 
 async function leaveGroup(groupId: string, userId: string): Promise<void> {

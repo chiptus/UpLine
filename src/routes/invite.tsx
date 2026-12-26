@@ -34,11 +34,8 @@ function InviteRoute() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  const { inviteQuery, acceptMutation, runAccept } = useAcceptInviteFlow(
-    inviteToken,
-    user?.id,
-    redirect,
-  );
+  const { inviteQuery, acceptMutation, runAccept, isRedeemable } =
+    useAcceptInviteFlow(inviteToken, user?.id, redirect);
 
   if (authLoading || inviteQuery.isLoading) {
     return (
@@ -52,7 +49,7 @@ function InviteRoute() {
   if (
     inviteQuery.error ||
     inviteQuery.data === null ||
-    inviteQuery.data?.is_valid === false
+    (inviteQuery.data?.is_valid === false && !(user && isRedeemable))
   ) {
     return (
       <InviteLandingPage
@@ -70,11 +67,17 @@ function InviteRoute() {
     );
   }
 
-  if (user && (acceptMutation.isPending || acceptMutation.isError)) {
+  // An exhausted link has no landing page to show while the server answers.
+  if (
+    user &&
+    (acceptMutation.isPending ||
+      acceptMutation.isError ||
+      inviteQuery.data?.is_valid === false)
+  ) {
     return (
       <InviteJoiningState
         groupName={inviteQuery.data?.group_name}
-        isPending={acceptMutation.isPending}
+        isPending={!acceptMutation.isError}
         error={acceptMutation.error}
         onRetry={() => {
           acceptMutation.reset();

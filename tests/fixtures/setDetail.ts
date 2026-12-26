@@ -1,19 +1,13 @@
-import { test as base } from "@playwright/test";
-import { newSignedInPage } from "../utils/login";
+import { test as base } from "./newUser";
 import { describeSetDetail, type SetDetailData } from "../utils/setDetailData";
 import { deleteSetDetail, insertSetDetail } from "../utils/setDetailRows";
-
-type TestFixtures = {
-  /** Opens a signed-in page in its own context, closed when the test ends. */
-  newUser: () => ReturnType<typeof newSignedInPage>;
-};
 
 type WorkerFixtures = {
   /** A throwaway festival with one timed and one untimed set, removed afterwards. */
   setDetail: SetDetailData;
 };
 
-export const test = base.extend<TestFixtures, WorkerFixtures>({
+export const test = base.extend<object, WorkerFixtures>({
   setDetail: [
     // Playwright requires a destructuring pattern even with no dependencies.
     // oxlint-disable-next-line no-empty-pattern
@@ -28,16 +22,4 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     },
     { scope: "worker" },
   ],
-
-  newUser: async ({ browser, baseURL, storageState }, provide) => {
-    const users: Awaited<ReturnType<typeof newSignedInPage>>[] = [];
-
-    await provide(async () => {
-      const user = await newSignedInPage(browser, baseURL, storageState);
-      users.push(user);
-      return user;
-    });
-
-    await Promise.all(users.map(({ context }) => context.close()));
-  },
 });

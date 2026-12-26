@@ -1,10 +1,4 @@
-import {
-  Page,
-  expect,
-  type Browser,
-  type BrowserContext,
-  type BrowserContextOptions,
-} from "@playwright/test";
+import { Page, expect } from "@playwright/test";
 import { TEST_CONFIG } from "../config/test-env";
 import { fetchOtpCode } from "./otp";
 import { adminClient } from "./supabaseAdmin";
@@ -65,23 +59,6 @@ export async function submitOtpSignIn(
 
   await page.locator("input[data-input-otp]").fill(otp);
   await page.getByRole("button", { name: /verify code/i }).click();
-}
-
-// Opens a fresh, isolated browser context signed in as a new test user.
-export async function newSignedInPage(
-  browser: Browser,
-  baseURL: string | undefined,
-  storageState: BrowserContextOptions["storageState"],
-): Promise<{ context: BrowserContext; page: Page; email: string }> {
-  const context = await browser.newContext({ baseURL, storageState });
-  try {
-    const page = await context.newPage();
-    const email = await signIn(page);
-    return { context, page, email };
-  } catch (error) {
-    await context.close();
-    throw error;
-  }
 }
 
 export async function signOut(page: Page) {

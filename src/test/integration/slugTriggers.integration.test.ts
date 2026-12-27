@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { groupBySlugQuery } from "@/api/groups/useGroupBySlug";
+import { supabase } from "@/integrations/supabase/client";
 import { registerCleanup, testSupabase } from "./harness";
 import { signInAsTestUser } from "./fixtures/auth";
 import { createArtist } from "./fixtures/artists";
@@ -6,7 +8,7 @@ import { createFestival } from "./fixtures/festivals";
 import { createScratchFestivalEdition } from "./fixtures/scratchPool";
 
 describe("slug dedupe triggers", () => {
-  describe("groups (scoped per creator)", () => {
+  describe("groups (globally unique)", () => {
     it("derives a slug from the name and dedupes a collision", async () => {
       const userId = await signInAsTestUser();
       const name = `Slug Group ${crypto.randomUUID()}`;
@@ -18,15 +20,21 @@ describe("slug dedupe triggers", () => {
       expect(second).toBe(`${first}-2`);
     });
 
-    it("lets different creators share the same slug", async () => {
+    it("dedupes against another creator's group that RLS hides", async () => {
       const userA = await signInAsTestUser();
-      const userB = await signInAsTestUser();
       const name = `Slug Group ${crypto.randomUUID()}`;
+      const { slug: first } = await createGroupAsSignedInUser(userA, name);
 
-      const a = await insertGroup(userA, name);
-      const b = await insertGroup(userB, name);
+      const userB = await signInAsTestUser();
+      const { slug: second } = await createGroupAsSignedInUser(userB, name);
 
-      expect(b).toBe(a);
+      expect(second).toBe(`${first}-2`);
+      await expect(
+        groupBySlugQuery(first, userB).queryFn!({} as never),
+      ).rejects.toThrow("Group not found");
+      await expect(
+        groupBySlugQuery(second, userB).queryFn!({} as never),
+      ).resolves.toMatchObject({ slug: second });
     });
 
     it("keeps an explicit slug", async () => {
@@ -210,6 +218,27 @@ async function insertGroup(createdBy: string, name: string, slug = "") {
   });
 
   return data.slug;
+}
+
+// Goes through the app's signed-in client, not the service role, so the
+// trigger runs under the inserting user's RLS.
+async function createGroupAsSignedInUser(createdBy: string, name: string) {
+  const { data, error } = await supabase
+    .from("groups")
+    .insert({ name, slug: "", created_by: createdBy })
+    .select("id, slug")
+    .single();
+  if (error) throw error;
+
+  registerCleanup(async () => {
+    const { error: deleteError } = await testSupabase
+      .from("groups")
+      .delete()
+      .eq("id", data.id);
+    if (deleteError) throw deleteError;
+  });
+
+  return data;
 }
 
 async function insertStage(editionId: string, name: string, slug = "") {

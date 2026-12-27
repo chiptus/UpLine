@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { groupBySlugQuery } from "@/api/groups/useGroupBySlug";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,6 +6,7 @@ import { registerCleanup, testSupabase } from "./harness";
 import { signInAsTestUser } from "./fixtures/auth";
 import { createArtist } from "./fixtures/artists";
 import { createFestival } from "./fixtures/festivals";
+import { addGroupMember } from "./fixtures/groups";
 import { createScratchFestivalEdition } from "./fixtures/scratchPool";
 
 describe("slug dedupe triggers", () => {
@@ -23,18 +25,23 @@ describe("slug dedupe triggers", () => {
     it("dedupes against another creator's group that RLS hides", async () => {
       const userA = await signInAsTestUser();
       const name = `Slug Group ${crypto.randomUUID()}`;
-      const { slug: first } = await createGroupAsSignedInUser(userA, name);
+      const groupA = await insertGroupAsSignedInUser(userA, name);
 
       const userB = await signInAsTestUser();
-      const { slug: second } = await createGroupAsSignedInUser(userB, name);
+      const groupB = await insertGroupAsSignedInUser(userB, name);
 
-      expect(second).toBe(`${first}-2`);
-      await expect(
-        groupBySlugQuery(first, userB).queryFn!({} as never),
-      ).rejects.toThrow("Group not found");
-      await expect(
-        groupBySlugQuery(second, userB).queryFn!({} as never),
-      ).resolves.toMatchObject({ slug: second });
+      expect(groupB.slug).toBe(`${groupA.slug}-2`);
+
+      // The ambiguous case is a viewer who can see both groups.
+      await addGroupMember(groupA.id, userB);
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      for (const group of [groupA, groupB]) {
+        await expect(
+          queryClient.fetchQuery(groupBySlugQuery(group.slug, userB)),
+        ).resolves.toMatchObject({ id: group.id });
+      }
     });
 
     it("keeps an explicit slug", async () => {
@@ -209,20 +216,12 @@ async function insertGroup(createdBy: string, name: string, slug = "") {
     .single();
   if (error) throw error;
 
-  registerCleanup(async () => {
-    const { error: deleteError } = await testSupabase
-      .from("groups")
-      .delete()
-      .eq("id", data.id);
-    if (deleteError) throw deleteError;
-  });
-
+  registerGroupCleanup(data.id);
   return data.slug;
 }
 
-// Goes through the app's signed-in client, not the service role, so the
-// trigger runs under the inserting user's RLS.
-async function createGroupAsSignedInUser(createdBy: string, name: string) {
+/** Inserts through the app's signed-in client, so the trigger runs under the inserting user's RLS. */
+async function insertGroupAsSignedInUser(createdBy: string, name: string) {
   const { data, error } = await supabase
     .from("groups")
     .insert({ name, slug: "", created_by: createdBy })
@@ -230,15 +229,18 @@ async function createGroupAsSignedInUser(createdBy: string, name: string) {
     .single();
   if (error) throw error;
 
+  registerGroupCleanup(data.id);
+  return data;
+}
+
+function registerGroupCleanup(groupId: string) {
   registerCleanup(async () => {
-    const { error: deleteError } = await testSupabase
+    const { error } = await testSupabase
       .from("groups")
       .delete()
-      .eq("id", data.id);
-    if (deleteError) throw deleteError;
+      .eq("id", groupId);
+    if (error) throw error;
   });
-
-  return data;
 }
 
 async function insertStage(editionId: string, name: string, slug = "") {

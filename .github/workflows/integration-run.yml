@@ -24,6 +24,10 @@ jobs:
       # `supabase start` on a fresh container already applies migrations and
       # seed.sql, so a following `db reset` would just redo that work.
       - name: Start Supabase
+        env:
+          # The CLI's default registry, public.ecr.aws, often refuses GitHub's
+          # shared runners with "Data limit exceeded".
+          SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
         run: pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Run integration tests

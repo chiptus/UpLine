@@ -1,5 +1,84 @@
 {
   "enabledPlugins": {
     "mattpocock-skills@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(/.env)",
+      "Read(/.envrc)",
+      "Read(/scripts/.envrc)",
+      "Read(/scripts/.env.sync)",
+      "Read(/*.local)",
+      "Read(/dump.sql)",
+      "Read(/.vercel/**)",
+      "Read(/supabase/.temp/**)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/scripts/check.sh)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout . *)",
+      "Bash(git stash drop *)",
+      "Bash(git stash clear *)",
+      "Bash(git branch -D *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push * main)",
+      "Bash(git push *:main)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api */merge*)",
+      "Bash(gh api *auto_merge*)",
+      "Bash(gh workflow run *)",
+      "Bash(gh api */dispatches*)",
+      "Bash(gh *label*staging*)",
+      "Bash(gh * */db-fix*)",
+      "Bash(gh * */db-force-push*)",
+      "Bash(supabase db push *)",
+      "Bash(* supabase db push *)",
+      "Bash(supabase db reset *)",
+      "Bash(* supabase db reset *)",
+      "Bash(supabase link *)",
+      "Bash(* supabase link *)",
+      "Bash(supabase functions deploy *)",
+      "Bash(* supabase functions deploy *)",
+      "Bash(supabase migration repair *)",
+      "Bash(* supabase migration repair *)",
+      "Bash(* db:sync:*)",
+      "Bash(* db:recreate:*)",
+      "Bash(*sync-from-prod.sh*)",
+      "Bash(*recreate-staging.sh*)",
+      "Bash(*PROD_DB_URL*)",
+      "Bash(*STAGING_DB_URL*)",
+      "Bash(*STAGING_SERVICE_ROLE_KEY*)",
+      "Bash(vercel *)",
+      "Bash(npx vercel *)",
+      "Bash(pnpm dlx vercel *)",
+      "mcp__github__merge_pull_request",
+      "mcp__github__enable_pr_auto_merge",
+      "mcp__Linear__MergePullRequest",
+      "mcp__Linear__EnablePullRequestAutoMerge",
+      "mcp__Vercel__create_deployment",
+      "mcp__Vercel__request_promote",
+      "mcp__Vercel__request_rollback"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
+            "timeout": 600
+          }
+        ]
+      }
+    ]
   }
 }

@@ -1,0 +1,29 @@
+# Files that decide what passes, and files where a merge can change production.
+# GitHub marks them in a PR's file list, so they stand out in a long diff.
+
+# What decides whether a change passes
+/.github/               @chiptus
+/.husky/                @chiptus
+/scripts/check.sh       @chiptus
+/.oxlintrc.json         @chiptus
+/.prettierrc            @chiptus
+/.prettierignore        @chiptus
+/.nvmrc                 @chiptus
+/tsconfig*.json         @chiptus
+/vite.config.ts         @chiptus
+/vitest*.ts             @chiptus
+/playwright.config.ts   @chiptus
+/package.json           @chiptus
+/pnpm-lock.yaml         @chiptus
+/pnpm-workspace.yaml    @chiptus
+/tests/                 @chiptus
+
+# What Claude is told and allowed to do
+/CLAUDE.md              @chiptus
+/.claude/               @chiptus
+/.agents/               @chiptus
+
+# Deploys to production on merge, or can overwrite a database
+/supabase/              @chiptus
+/scripts/               @chiptus
+/middleware.ts          @chiptus

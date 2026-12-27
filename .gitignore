@@ -44,6 +44,9 @@ dump.sql
 # Sync script credentials (DB connection strings — never commit)
 scripts/.env.sync
 
+# Personal Claude Code rules: allow rules here skip the auto mode classifier
+.claude/settings.local.json
+
 # Isolated worktrees for background agents
 .claude/worktrees/
 

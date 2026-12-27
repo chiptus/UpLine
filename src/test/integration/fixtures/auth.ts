@@ -2,8 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { registerCleanup, testSupabase } from "../harness";
 
 /**
- * Signs the app's real Supabase client (the one hooks under test import) in
- * as a fresh, uniquely-named user — for RLS-gated integration tests that
+ * Signs `client` (by default the app's real one, which hooks under test import)
+ * in as a fresh, uniquely-named user — for RLS-gated integration tests that
  * need a real session, not a mocked one. Returns the new user's id.
  *
  * Mints a signup-confirmation token via the service-role admin API — which
@@ -16,7 +16,7 @@ import { registerCleanup, testSupabase } from "../harness";
  * token even though it's neither. No email is sent and nothing polls
  * Mailpit; the local stack's SMTP capture is bypassed entirely.
  */
-export async function signInAsTestUser(): Promise<string> {
+export async function signInAsTestUser(client = supabase): Promise<string> {
   const email = `test-user-${crypto.randomUUID()}@example.com`;
 
   const { data: link, error: linkError } =
@@ -27,7 +27,7 @@ export async function signInAsTestUser(): Promise<string> {
     });
   if (linkError) throw linkError;
 
-  const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
+  const { data: verified, error: verifyError } = await client.auth.verifyOtp({
     token_hash: link.properties.hashed_token,
     type: "signup",
   });
@@ -39,7 +39,7 @@ export async function signInAsTestUser(): Promise<string> {
   const userId = link.user.id;
 
   registerCleanup(async () => {
-    const { error: signOutError } = await supabase.auth.signOut();
+    const { error: signOutError } = await client.auth.signOut();
     const { error: deleteError } =
       await testSupabase.auth.admin.deleteUser(userId);
 

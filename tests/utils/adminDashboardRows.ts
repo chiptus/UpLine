@@ -21,25 +21,40 @@ export async function insertUser(
     user_metadata: { username },
   });
   if (error) throw new Error(`Failed to create ${email}: ${error.message}`);
+  const userId = data.user.id;
 
-  await adminClient
-    .from("profiles")
-    .update({ completed_onboarding: true })
-    .eq("id", data.user.id)
-    .throwOnError();
-
-  if (role) {
+  // The caller only cleans up once this returns, so undo a half-made user here.
+  try {
     await adminClient
-      .from("admin_roles")
-      .insert({ user_id: data.user.id, role, created_by: data.user.id })
+      .from("profiles")
+      .update({ completed_onboarding: true })
+      .eq("id", userId)
       .throwOnError();
+
+    if (role) {
+      await adminClient
+        .from("admin_roles")
+        .insert({ user_id: userId, role, created_by: userId })
+        .throwOnError();
+    }
+  } catch (setupError) {
+    await deleteUser(userId);
+    throw setupError;
   }
 
-  return data.user.id;
+  return userId;
 }
 
-/** Deleting the auth user cascades to its profile, roles and votes. */
+/**
+ * `admin_roles` has no foreign key to `auth.users`, so its rows are deleted
+ * first; deleting the auth user cascades to the profile and votes.
+ */
 export async function deleteUser(userId: string) {
+  await adminClient
+    .from("admin_roles")
+    .delete()
+    .eq("user_id", userId)
+    .throwOnError();
   const { error } = await adminClient.auth.admin.deleteUser(userId);
   if (error) throw new Error(`Failed to delete ${userId}: ${error.message}`);
 }
@@ -82,10 +97,30 @@ export async function insertEdition(suffix: string, ownerId: string) {
     .single()
     .throwOnError();
 
+  // The caller only cleans up once this returns, so undo a half-made edition here.
+  try {
+    return await insertEditionContents(
+      festival.id,
+      festivalSlug,
+      suffix,
+      ownerId,
+    );
+  } catch (setupError) {
+    await deleteFestivalRows(festival.id, suffix);
+    throw setupError;
+  }
+}
+
+async function insertEditionContents(
+  festivalId: string,
+  festivalSlug: string,
+  suffix: string,
+  ownerId: string,
+) {
   const { data: edition } = await adminClient
     .from("festival_editions")
     .insert({
-      festival_id: festival.id,
+      festival_id: festivalId,
       name: `E2E Admin Edition ${suffix}`,
       slug: "2025",
       year: 2025,
@@ -109,10 +144,10 @@ export async function insertEdition(suffix: string, ownerId: string) {
     .select("id, name")
     .throwOnError();
 
-  const artist = await insertArtist(`E2E Lineup Artist ${suffix}`, ownerId);
+  const artist = await insertArtist(lineupArtistName(suffix), ownerId);
 
   return {
-    festivalId: festival.id,
+    festivalId,
     editionId: edition.id,
     ownerId,
     adminSetsPath: `/admin/festivals/${festivalSlug}/editions/2025/sets`,
@@ -134,6 +169,33 @@ export async function seededOwnerId(email: string): Promise<string> {
     .single()
     .throwOnError();
   return data.id;
+}
+
+/** Stages have no foreign key to their edition, so they're deleted first. */
+async function deleteFestivalRows(festivalId: string, suffix: string) {
+  const { data: editions } = await adminClient
+    .from("festival_editions")
+    .select("id")
+    .eq("festival_id", festivalId)
+    .throwOnError();
+  await adminClient
+    .from("stages")
+    .delete()
+    .in(
+      "festival_edition_id",
+      editions.map(({ id }) => id),
+    )
+    .throwOnError();
+  await deleteArtistsNamed(lineupArtistName(suffix));
+  await adminClient
+    .from("festivals")
+    .delete()
+    .eq("id", festivalId)
+    .throwOnError();
+}
+
+function lineupArtistName(suffix: string) {
+  return `E2E Lineup Artist ${suffix}`;
 }
 
 function stageNamed(stages: { id: string; name: string }[], side: string) {

@@ -290,6 +290,8 @@ test.describe("Admin dashboard: sets", () => {
 
     await test.step("it's gone from the public page", async () => {
       await page.goto(edition.publicSetsPath);
+      // An absent card proves nothing while the sets are still loading.
+      await expect(page.getByText("No Artists Yet")).toBeVisible();
       await expect(publicSetCard(page, timedSet.name)).toHaveCount(0);
     });
   });

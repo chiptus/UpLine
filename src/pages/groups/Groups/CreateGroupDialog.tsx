@@ -8,9 +8,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCreateGroupMutation } from "@/api/groups/useCreateGroup";
+import { DUPLICATE_GROUP_NAME_MESSAGE } from "@/api/groups/duplicateGroupName";
+import { GroupNameField, type CreateGroupFormData } from "./GroupNameField";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Users } from "lucide-react";
@@ -21,10 +22,6 @@ interface CreateGroupDialogProps {
   onGroupCreated: (groupSlug: string) => void;
 }
 
-interface FormData {
-  name: string;
-  description: string;
-}
 export function CreateGroupDialog({
   isOpen,
   onOpenChange,
@@ -37,10 +34,11 @@ export function CreateGroupDialog({
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>();
+  } = useForm<CreateGroupFormData>();
 
-  function onSubmit(data: FormData) {
+  function onSubmit(data: CreateGroupFormData) {
     if (!user?.id) return;
     createGroupMutation.mutate(
       {
@@ -54,6 +52,11 @@ export function CreateGroupDialog({
             reset();
             onOpenChange(false);
             onGroupCreated(group.slug);
+          }
+        },
+        onError: (error) => {
+          if (error.message === DUPLICATE_GROUP_NAME_MESSAGE) {
+            setError("name", { message: error.message });
           }
         },
       },
@@ -81,25 +84,11 @@ export function CreateGroupDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <Label htmlFor="name">Group Name</Label>
-            <Input
-              id="name"
-              placeholder="e.g., Festival Squad, Close Friends, Work Colleagues"
-              {...register("name", {
-                required: "Group name is required",
-                minLength: {
-                  value: 1,
-                  message: "Group name cannot be empty",
-                },
-              })}
-            />
-            {errors.name && (
-              <p className="text-destructive text-sm mt-1">
-                {errors.name.message}
-              </p>
-            )}
-          </div>
+          <GroupNameField
+            userId={user?.id}
+            register={register}
+            error={errors.name}
+          />
 
           <div>
             <Label htmlFor="description">Description (Optional)</Label>

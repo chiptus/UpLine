@@ -3,6 +3,10 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { groupsKeys } from "./types";
+import {
+  DUPLICATE_GROUP_NAME_MESSAGE,
+  isDuplicateGroupNameError,
+} from "./duplicateGroupName";
 
 type GroupInsert = Database["public"]["Tables"]["groups"]["Insert"];
 
@@ -30,6 +34,9 @@ async function createGroup(variables: {
     .single();
 
   if (error) {
+    if (isDuplicateGroupNameError(error)) {
+      throw new Error(DUPLICATE_GROUP_NAME_MESSAGE);
+    }
     throw new Error(error.message || "Failed to create group");
   }
 

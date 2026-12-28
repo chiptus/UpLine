@@ -16,7 +16,8 @@ describe("slug dedupe triggers", () => {
       const name = `Slug Group ${crypto.randomUUID()}`;
 
       const first = await insertGroup(userId, name);
-      const second = await insertGroup(userId, name);
+      // Same slug, but a creator can't repeat a name.
+      const second = await insertGroup(userId, name.replace(" ", "-"));
 
       expect(first).toMatch(/^slug-group-[0-9a-f-]+$/);
       expect(second).toBe(`${first}-2`);
@@ -59,7 +60,7 @@ describe("slug dedupe triggers", () => {
       // `crew-<id>` is taken, so the first resolves to `crew-<id>-2`; the
       // second's own base is already `crew-<id>-2`.
       const slugs = await Promise.all([
-        insertGroup(userId, `Crew ${id}`),
+        insertGroup(userId, `Crew-${id}`),
         insertGroup(userId, `Crew ${id} 2`),
       ]);
 

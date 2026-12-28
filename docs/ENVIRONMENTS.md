@@ -30,13 +30,16 @@ Settings → Secrets and variables → Actions.
 | `PROD_PROJECT_REF`    | `qssmazlqrmxiudxckxvi`    |
 | `STAGING_PROJECT_REF` | the staging project's ref |
 
-**Secrets:**
+**Environment secrets:**
 
-| Name                    | Source                                        |
-| ----------------------- | --------------------------------------------- |
-| `SUPABASE_ACCESS_TOKEN` | https://supabase.com/dashboard/account/tokens |
-| `PROD_DB_PASSWORD`      | Project Settings → Database                   |
-| `STAGING_DB_PASSWORD`   | Same, on the staging project                  |
+Add each of these to both the `staging` and `production` environments (Settings → Environments), with that project's own value. Don't add them as repository secrets: a job whose environment lacks one would silently use the repository's.
+
+| Name                    | Source                                                                      |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN` | https://supabase.com/dashboard/account/tokens, scoped to that project alone |
+| `DB_PASSWORD`           | Project Settings → Database                                                 |
+
+The token needs read access to Project settings, API keys and API key secrets, and write access to Edge Functions. The staging one also needs read access to Database, to generate types.
 
 Add a **required-reviewer** rule to the `production` GitHub environment (Settings → Environments → production) so prod migrations pause for approval.
 

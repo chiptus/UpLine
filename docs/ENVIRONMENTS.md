@@ -39,7 +39,7 @@ Add each of these to both the `staging` and `production` environments (Settings 
 | `SUPABASE_ACCESS_TOKEN` | https://supabase.com/dashboard/account/tokens, scoped to that project alone |
 | `DB_PASSWORD`           | Project Settings → Database                                                 |
 
-The token needs read access to Project settings, API keys and API key secrets, and write access to Edge Functions. The staging one also needs read access to Database, to generate types.
+The token needs read access to Project settings, API keys, API key secrets and Connection pooling, and write access to Edge Functions. The staging one also needs read access to Database, to generate types. Without Connection pooling, `supabase link` still reports success, but `db push` then fails with "IPv6 is not supported".
 
 Add a **required-reviewer** rule to the `production` GitHub environment (Settings → Environments → production) so prod migrations pause for approval.
 

@@ -10,7 +10,7 @@ import {
 import { useCreateGroupMutation } from "@/api/groups/useCreateGroup";
 import { DUPLICATE_GROUP_NAME_MESSAGE } from "@/api/groups/duplicateGroupName";
 import { GroupNameField } from "./GroupNameField";
-import type { CreateGroupFormData } from "./createGroupFormData";
+import type { FormData } from "./createGroupFormData";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -37,9 +37,9 @@ export function CreateGroupDialog({
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<CreateGroupFormData>();
+  } = useForm<FormData>();
 
-  function onSubmit(data: CreateGroupFormData) {
+  function onSubmit(data: FormData) {
     if (!user?.id) return;
     createGroupMutation.mutate(
       {

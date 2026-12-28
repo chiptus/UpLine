@@ -7,11 +7,11 @@ import {
 import { myGroupsQuery } from "@/api/groups/useMyGroups";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { CreateGroupFormData } from "./createGroupFormData";
+import type { FormData } from "./createGroupFormData";
 
 interface GroupNameFieldProps {
   userId: string | undefined;
-  register: UseFormRegister<CreateGroupFormData>;
+  register: UseFormRegister<FormData>;
   error: FieldError | undefined;
 }
 

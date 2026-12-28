@@ -1,4 +1,4 @@
-export interface CreateGroupFormData {
+export interface FormData {
   name: string;
   description: string;
 }

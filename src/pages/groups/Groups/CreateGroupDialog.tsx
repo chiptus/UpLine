@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import { useCreateGroupMutation } from "@/api/groups/useCreateGroup";
 import { DUPLICATE_GROUP_NAME_MESSAGE } from "@/api/groups/duplicateGroupName";
-import { GroupNameField, type CreateGroupFormData } from "./GroupNameField";
+import { GroupNameField } from "./GroupNameField";
+import type { CreateGroupFormData } from "./createGroupFormData";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";

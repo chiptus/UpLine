@@ -7,11 +7,7 @@ import {
 import { myGroupsQuery } from "@/api/groups/useMyGroups";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-export interface CreateGroupFormData {
-  name: string;
-  description: string;
-}
+import type { CreateGroupFormData } from "./createGroupFormData";
 
 interface GroupNameFieldProps {
   userId: string | undefined;

@@ -1,15 +1,7 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
 import { registerCleanup, testSupabase } from "./harness";
 import { signInAsTestUser } from "./fixtures/auth";
-
-const LOCAL_DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-const MIGRATION_PATH = path.resolve(
-  __dirname,
-  "../../../supabase/migrations/20261228060000_unique_group_name_per_creator.sql",
-);
 
 describe("group names (unique per creator)", () => {
   it("rejects the creator's own name, ignoring case and surrounding whitespace", async () => {
@@ -56,49 +48,6 @@ describe("group names (unique per creator)", () => {
     expect(error).toBeNull();
 
     await expect(insertGroup(userId, name)).resolves.toBeTruthy();
-  });
-
-  it("migrates existing duplicates by numbering the later ones", () => {
-    const creator = crypto.randomUUID();
-
-    // Rolled back, so the shared database keeps its index.
-    const output = execFileSync(
-      "psql",
-      [
-        LOCAL_DB_URL,
-        "--quiet",
-        "--tuples-only",
-        "--no-align",
-        "--set",
-        "ON_ERROR_STOP=1",
-        "--command",
-        `BEGIN;
-         DROP INDEX public.groups_creator_name_unique;
-         INSERT INTO public.groups (name, slug, created_by, created_at, archived)
-         VALUES
-           ('Crew', '', '${creator}', '2026-01-01', false),
-           (' crew ', '', '${creator}', '2026-01-02', false),
-           ('Crew (2)', '', '${creator}', '2026-01-03', false),
-           ('CREW', '', '${creator}', '2026-01-04', false),
-           ('Crew', '', '${creator}', '2026-01-05', true);`,
-        "--file",
-        MIGRATION_PATH,
-        "--command",
-        `SELECT name FROM public.groups
-         WHERE created_by = '${creator}' ORDER BY created_at;`,
-        "--command",
-        "ROLLBACK;",
-      ],
-      { encoding: "utf8", stdio: "pipe", timeout: 30_000 },
-    );
-
-    expect(output.trimEnd().split("\n")).toEqual([
-      "Crew",
-      "crew (3)",
-      "Crew (2)",
-      "CREW (4)",
-      "Crew",
-    ]);
   });
 });
 

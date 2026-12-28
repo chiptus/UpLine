@@ -50,27 +50,34 @@ test.describe("Admin dashboard: artists", () => {
     adminPage: page,
     newArtistName,
   }) => {
-    await page.goto(artistsPath(newArtistName));
-    await expect(
-      page.getByText("No artists found matching your search."),
-    ).toBeVisible();
+    await test.step("the artist doesn't exist yet", async () => {
+      await page.goto(artistsPath(newArtistName));
+      await expect(
+        page.getByText("No artists found matching your search."),
+      ).toBeVisible();
+    });
 
-    const dialog = await openAddArtistDialog(page);
-    await dialog.getByLabel("Artist Name").fill(newArtistName);
-    const created = waitForWrite(page, "artists");
-    await dialog.getByRole("button", { name: "Add Artist" }).click();
-    await created;
-    // The dialog stays open after a successful add, and Escape would only
-    // dismiss the success toast stacked above it.
-    await expect(dialog.getByLabel("Artist Name")).toHaveValue("");
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(dialog).toBeHidden();
+    await test.step("add it through the Add New Artist dialog", async () => {
+      const dialog = await openAddArtistDialog(page);
+      await dialog.getByLabel("Artist Name").fill(newArtistName);
+      const created = waitForWrite(page, "artists");
+      await dialog.getByRole("button", { name: "Add Artist" }).click();
+      await created;
+      // The dialog stays open after a successful add, and Escape would only
+      // dismiss the success toast stacked above it.
+      await expect(dialog.getByLabel("Artist Name")).toHaveValue("");
+      await dialog.getByRole("button", { name: "Close" }).click();
+      await expect(dialog).toBeHidden();
+    });
 
-    await expect(artistRow(page, newArtistName)).toBeVisible();
+    await test.step("it's listed in the table", async () => {
+      await expect(artistRow(page, newArtistName)).toBeVisible();
+    });
 
-    await page.reload();
-
-    await expect(artistRow(page, newArtistName)).toBeVisible();
+    await test.step("it's still listed after a reload", async () => {
+      await page.reload();
+      await expect(artistRow(page, newArtistName)).toBeVisible();
+    });
   });
 
   test("requires a name and creates nothing without one", async ({
@@ -112,31 +119,36 @@ test.describe("Admin dashboard: artists", () => {
   }) => {
     await page.goto(artistsPath(artist.name));
 
-    await selectArtist(page, artist.name);
-    await page.getByRole("button", { name: "Archive", exact: true }).click();
-    await page
-      .getByRole("alertdialog", { name: "Archive Artists" })
-      .getByRole("button", { name: "Cancel" })
-      .click();
+    await test.step("cancelling the archive keeps the artist", async () => {
+      await selectArtist(page, artist.name);
+      await page.getByRole("button", { name: "Archive", exact: true }).click();
+      await page
+        .getByRole("alertdialog", { name: "Archive Artists" })
+        .getByRole("button", { name: "Cancel" })
+        .click();
 
-    await page.reload();
-    await expect(artistRow(page, artist.name)).toBeVisible();
+      await page.reload();
+      await expect(artistRow(page, artist.name)).toBeVisible();
+    });
 
-    await selectArtist(page, artist.name);
-    await page.getByRole("button", { name: "Archive", exact: true }).click();
-    const archived = waitForWrite(page, "artists");
-    await page
-      .getByRole("alertdialog", { name: "Archive Artists" })
-      .getByRole("button", { name: "Archive 1 Artist" })
-      .click();
-    await archived;
+    await test.step("confirming the archive", async () => {
+      await selectArtist(page, artist.name);
+      await page.getByRole("button", { name: "Archive", exact: true }).click();
+      const archived = waitForWrite(page, "artists");
+      await page
+        .getByRole("alertdialog", { name: "Archive Artists" })
+        .getByRole("button", { name: "Archive 1 Artist" })
+        .click();
+      await archived;
+    });
 
-    await page.reload();
-
-    await expect(
-      page.getByText("No artists found matching your search."),
-    ).toBeVisible();
-    await expect(artistRow(page, artist.name)).toHaveCount(0);
+    await test.step("the artist is gone after a reload", async () => {
+      await page.reload();
+      await expect(
+        page.getByText("No artists found matching your search."),
+      ).toBeVisible();
+      await expect(artistRow(page, artist.name)).toHaveCount(0);
+    });
   });
 });
 
@@ -149,36 +161,45 @@ test.describe("Admin dashboard: sets", () => {
     storageState,
   }) => {
     const setName = uniqueName("E2E Created Set");
-    await page.goto(edition.adminSetsPath);
 
-    await page.getByRole("button", { name: "Add Set" }).click();
-    const dialog = page.getByRole("dialog", { name: "Create New Set" });
-    await dialog.getByLabel(/^Type/).click();
-    await page.getByRole("option", { name: "Music" }).click();
-    await dialog.getByLabel("Artists in Set").click();
-    await page.getByPlaceholder("Search artists...").fill(edition.artist.name);
-    await page.getByRole("option", { name: edition.artist.name }).click();
-    await page.keyboard.press("Escape");
-    await dialog.getByLabel("Set Name").fill(setName);
-    await dialog.getByLabel("Stage").click();
-    await page.getByRole("option", { name: edition.stages.north.name }).click();
-    const created = waitForWrite(page, "sets");
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await created;
-    await expect(dialog).toBeHidden();
+    await test.step("add a music set with an artist", async () => {
+      await page.goto(edition.adminSetsPath);
+      await page.getByRole("button", { name: "Add Set" }).click();
+      const dialog = page.getByRole("dialog", { name: "Create New Set" });
+      await dialog.getByLabel(/^Type/).click();
+      await page.getByRole("option", { name: "Music" }).click();
+      await dialog.getByLabel("Artists in Set").click();
+      await page
+        .getByPlaceholder("Search artists...")
+        .fill(edition.artist.name);
+      await page.getByRole("option", { name: edition.artist.name }).click();
+      await page.keyboard.press("Escape");
+      await dialog.getByLabel("Set Name").fill(setName);
+      await dialog.getByLabel("Stage").click();
+      await page
+        .getByRole("option", { name: edition.stages.north.name })
+        .click();
+      const created = waitForWrite(page, "sets");
+      await dialog.getByRole("button", { name: "Create" }).click();
+      await created;
+      await expect(dialog).toBeHidden();
+    });
 
-    await page.reload();
-    await expect(setRow(page, setName)).toBeVisible();
+    await test.step("it's in the admin table after a reload", async () => {
+      await page.reload();
+      await expect(setRow(page, setName)).toBeVisible();
+    });
 
-    const visitor = await browser.newContext({ baseURL, storageState });
-    try {
-      const publicPage = await visitor.newPage();
-      await publicPage.goto(edition.publicSetsPath);
-
-      await expect(publicSetCard(publicPage, setName)).toBeVisible();
-    } finally {
-      await visitor.close();
-    }
+    await test.step("a signed-out visitor sees it on the public page", async () => {
+      const visitor = await browser.newContext({ baseURL, storageState });
+      try {
+        const publicPage = await visitor.newPage();
+        await publicPage.goto(edition.publicSetsPath);
+        await expect(publicSetCard(publicPage, setName)).toBeVisible();
+      } finally {
+        await visitor.close();
+      }
+    });
   });
 
   test("edits a set's name, stage and time on the admin table and public page", async ({
@@ -188,35 +209,41 @@ test.describe("Admin dashboard: sets", () => {
   }) => {
     const newName = uniqueName("E2E Edited Set");
     const newTime = "Aug 8, 22:00 - 23:15";
-    await page.goto(edition.adminSetsPath);
 
-    await page.getByRole("button", { name: `Edit ${timedSet.name}` }).click();
-    const dialog = page.getByRole("dialog", { name: "Edit Set" });
-    await dialog.getByLabel("Set Name").fill(newName);
-    await dialog.getByLabel("Stage").click();
-    await page.getByRole("option", { name: edition.stages.south.name }).click();
-    await dialog.getByLabel("Start Time").fill("2025-08-08T22:00");
-    await dialog.getByLabel("End Time").fill("2025-08-08T23:15");
-    const updated = waitForWrite(page, "sets");
-    await dialog.getByRole("button", { name: "Update" }).click();
-    await updated;
-    await expect(dialog).toBeHidden();
+    await test.step("change the name, stage and time", async () => {
+      await page.goto(edition.adminSetsPath);
+      await page.getByRole("button", { name: `Edit ${timedSet.name}` }).click();
+      const dialog = page.getByRole("dialog", { name: "Edit Set" });
+      await dialog.getByLabel("Set Name").fill(newName);
+      await dialog.getByLabel("Stage").click();
+      await page
+        .getByRole("option", { name: edition.stages.south.name })
+        .click();
+      await dialog.getByLabel("Start Time").fill("2025-08-08T22:00");
+      await dialog.getByLabel("End Time").fill("2025-08-08T23:15");
+      const updated = waitForWrite(page, "sets");
+      await dialog.getByRole("button", { name: "Update" }).click();
+      await updated;
+      await expect(dialog).toBeHidden();
+    });
 
-    await page.reload();
+    await test.step("the admin table shows the new values after a reload", async () => {
+      await page.reload();
+      const row = setRow(page, newName);
+      await expect(await setCell(page, row, "Stage")).toHaveText(
+        edition.stages.south.name,
+      );
+      await expect(await setCell(page, row, "Time")).toHaveText(newTime);
+      await expect(setRow(page, timedSet.name)).toHaveCount(0);
+    });
 
-    const row = setRow(page, newName);
-    await expect(await setCell(page, row, "Stage")).toHaveText(
-      edition.stages.south.name,
-    );
-    await expect(await setCell(page, row, "Time")).toHaveText(newTime);
-    await expect(setRow(page, timedSet.name)).toHaveCount(0);
-
-    await page.goto(edition.publicSetsPath);
-
-    const card = publicSetCard(page, newName);
-    await expect(card).toContainText(edition.stages.south.name);
-    await expect(card).toContainText(newTime);
-    await expect(publicSetCard(page, timedSet.name)).toHaveCount(0);
+    await test.step("the public page shows the new values", async () => {
+      await page.goto(edition.publicSetsPath);
+      const card = publicSetCard(page, newName);
+      await expect(card).toContainText(edition.stages.south.name);
+      await expect(card).toContainText(newTime);
+      await expect(publicSetCard(page, timedSet.name)).toHaveCount(0);
+    });
   });
 
   test("shows a dash in the Time column for a set without times", async ({
@@ -235,26 +262,36 @@ test.describe("Admin dashboard: sets", () => {
     edition,
     timedSet,
   }) => {
-    await page.goto(edition.publicSetsPath);
-    await expect(publicSetCard(page, timedSet.name)).toBeVisible();
+    await test.step("the set starts out on the public page", async () => {
+      await page.goto(edition.publicSetsPath);
+      await expect(publicSetCard(page, timedSet.name)).toBeVisible();
+    });
 
-    await page.goto(edition.adminSetsPath);
-    await page.getByRole("button", { name: `Delete ${timedSet.name}` }).click();
-    const archived = waitForWrite(page, "sets");
-    await page
-      .getByRole("alertdialog", { name: "Delete this set?" })
-      .getByRole("button", { name: "Delete" })
-      .click();
-    await archived;
+    await test.step("delete it from the admin table", async () => {
+      await page.goto(edition.adminSetsPath);
+      await page
+        .getByRole("button", { name: `Delete ${timedSet.name}` })
+        .click();
+      const archived = waitForWrite(page, "sets");
+      await page
+        .getByRole("alertdialog", { name: "Delete this set?" })
+        .getByRole("button", { name: "Delete" })
+        .click();
+      await archived;
+    });
 
-    await page.reload();
-    await expect(
-      page.getByText("No sets found for the selected edition."),
-    ).toBeVisible();
-    await expect(setRow(page, timedSet.name)).toHaveCount(0);
+    await test.step("it's gone from the admin table after a reload", async () => {
+      await page.reload();
+      await expect(
+        page.getByText("No sets found for the selected edition."),
+      ).toBeVisible();
+      await expect(setRow(page, timedSet.name)).toHaveCount(0);
+    });
 
-    await page.goto(edition.publicSetsPath);
-    await expect(publicSetCard(page, timedSet.name)).toHaveCount(0);
+    await test.step("it's gone from the public page", async () => {
+      await page.goto(edition.publicSetsPath);
+      await expect(publicSetCard(page, timedSet.name)).toHaveCount(0);
+    });
   });
 });
 

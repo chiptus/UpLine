@@ -22,6 +22,8 @@ interface Option {
 }
 
 interface MultiSelectProps {
+  /** Lets a `<label htmlFor>` name the trigger. */
+  id?: string | undefined;
   options: Option[];
   value: string[];
   onValueChange: (value: string[]) => void;
@@ -33,6 +35,7 @@ interface MultiSelectProps {
 }
 
 export function MultiSelect({
+  id,
   options,
   value,
   onValueChange,
@@ -46,6 +49,7 @@ export function MultiSelect({
     <Popover>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           variant="outline"
           role="combobox"
           className={`w-full justify-between group ${className || ""}`}

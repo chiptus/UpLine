@@ -33,6 +33,6 @@ jobs:
       - name: Deploy functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          PROJECT_REF: ${{ inputs.target == 'prod' && vars.PROD_PROJECT_REF || vars.STAGING_PROJECT_REF }}
+          PROJECT_REF: ${{ vars.PROJECT_REF }}
         run: |
           supabase functions deploy --use-api --project-ref "$PROJECT_REF"

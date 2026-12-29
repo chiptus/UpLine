@@ -32,7 +32,7 @@ test.describe("Admin dashboard: who gets in", () => {
   });
 
   // Fails on main: the admin layout shows the super admin tabs to every
-  // admin. Re-enabled with the fix on branch fix/super-admin-routes.
+  // admin. Re-enabled with the fix in https://github.com/chiptus/UpLine/pull/561.
   test.fixme(
     "an admin sees the admin tabs but not the super admin ones",
     async ({ adminPage: page }) => {

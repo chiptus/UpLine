@@ -5,15 +5,17 @@ import {
   deleteArtist,
   deleteArtistsNamed,
   deleteEdition,
-  deleteUser,
   insertArtist,
   insertEdition,
   insertSet,
-  insertUser,
-  seededOwnerId,
   type TestEdition,
   type TestSet,
 } from "../utils/adminDashboardRows";
+import {
+  deleteUser,
+  insertUser,
+  seededOwnerId,
+} from "../utils/adminDashboardUsers";
 
 type Fixtures = {
   /** `page`, signed in as a fresh user with the `admin` role. */

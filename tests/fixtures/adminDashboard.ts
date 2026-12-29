@@ -18,6 +18,8 @@ import {
 type Fixtures = {
   /** `page`, signed in as a fresh user with the `admin` role. */
   adminPage: Page;
+  /** `page`, signed in as a fresh user with the `super_admin` role. */
+  superAdminPage: Page;
   /** `page`, signed in as a fresh user with no admin role. */
   voterPage: Page;
   /** An existing, unarchived artist with a unique name. */
@@ -35,6 +37,10 @@ type Fixtures = {
 export const test = base.extend<Fixtures>({
   adminPage: async ({ page }, provide) => {
     await signInAsNewUser(page, "admin", provide);
+  },
+
+  superAdminPage: async ({ page }, provide) => {
+    await signInAsNewUser(page, "super_admin", provide);
   },
 
   voterPage: async ({ page }, provide) => {
@@ -110,7 +116,7 @@ export function uniqueName(label: string) {
 
 async function signInAsNewUser(
   page: Page,
-  role: "admin" | null,
+  role: "admin" | "super_admin" | null,
   provide: (page: Page) => Promise<void>,
 ) {
   const email = generateTestEmail(`${role ?? "voter"}-${uniqueSuffix()}`);

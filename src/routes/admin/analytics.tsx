@@ -19,8 +19,10 @@ import { Users, Vote } from "lucide-react";
 import { groupAnalyticsQuery } from "@/api/analytics/useGroupAnalyticsQuery";
 import { userAnalyticsQuery } from "@/api/analytics/useUserAnalyticsQuery";
 import { pageMeta } from "@/lib/pageHead";
+import { requireSuperAdmin } from "@/lib/requireSuperAdmin";
 
 export const Route = createFileRoute("/admin/analytics")({
+  beforeLoad: ({ context }) => requireSuperAdmin(context.queryClient),
   component: AdminAnalytics,
   head: () => ({
     meta: pageMeta({ title: "Analytics", prefix: "Admin" }),

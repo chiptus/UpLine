@@ -53,8 +53,10 @@ import {
 import { UserPlus, Trash2, Crown } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import { pageMeta } from "@/lib/pageHead";
+import { requireSuperAdmin } from "@/lib/requireSuperAdmin";
 
 export const Route = createFileRoute("/admin/admins")({
+  beforeLoad: ({ context }) => requireSuperAdmin(context.queryClient),
   component: AdminRolesTable,
   head: () => ({
     meta: pageMeta({ title: "Admins", prefix: "Admin" }),

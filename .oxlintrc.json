@@ -4,8 +4,7 @@
     "dist",
     "src/routeTree.gen.ts",
     "src/integrations/supabase/types.ts",
-    "supabase/functions/_shared/database.types.ts",
-    "src/components/ui/**"
+    "supabase/functions/_shared/database.types.ts"
   ],
   "overrides": [
     {
@@ -63,6 +62,12 @@
             "skipComments": true
           }
         ]
+      }
+    },
+    {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "max-lines": "off"
       }
     }
   ]

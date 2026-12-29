@@ -139,7 +139,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "oxlint --fix",
+      "oxlint --fix --no-error-on-unmatched-pattern",
       "prettier --write",
       "bash -c 'pnpm run typecheck'"
     ],

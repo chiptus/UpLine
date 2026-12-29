@@ -139,7 +139,7 @@ jobs:
         if: steps.extract.outputs.found == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PROJECT_REF: ${{ vars.PROJECT_REF }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           COMMAND: ${{ steps.extract.outputs.command }}
         run: |
@@ -189,7 +189,7 @@ jobs:
         id: push
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PROJECT_REF: ${{ vars.PROJECT_REF }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
           set -euo pipefail

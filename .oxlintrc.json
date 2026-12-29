@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["dist", "src/routeTree.gen.ts"],
+  "ignorePatterns": [
+    "dist",
+    "src/routeTree.gen.ts",
+    "src/integrations/supabase/types.ts",
+    "supabase/functions/_shared/database.types.ts",
+    "src/components/ui/**"
+  ],
   "overrides": [
     {
       "files": ["**/*.{ts,tsx}"],

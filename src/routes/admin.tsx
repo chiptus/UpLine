@@ -31,7 +31,7 @@ function AdminLayout() {
   const { data: canEdit = false, isLoading: isLoadingPermissions } =
     useUserPermissionsQuery(user?.id, "edit_artists");
   const { data: isSuperAdmin = false, isLoading: isLoadingSuperAdmin } =
-    useUserPermissionsQuery(user?.id, "is_admin");
+    useUserPermissionsQuery(user?.id, "is_super_admin");
 
   // Authentication and permission checks
   useEffect(() => {

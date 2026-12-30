@@ -1,12 +1,8 @@
 import { test as base } from "@playwright/test";
 import { TEST_CONFIG } from "../config/test-env";
-import {
-  deleteArtist,
-  deleteArtistsNamed,
-  insertArtist,
-} from "../utils/artistRows";
 import { uniqueName } from "../utils/uniqueName";
-import { seededOwnerId } from "../utils/userRows";
+import { seededOwnerId } from "./users";
+import { adminClient } from "../utils/supabaseAdmin";
 
 type Fixtures = {
   /** An existing, unarchived artist with a unique name. */
@@ -41,3 +37,22 @@ export const test = base.extend<Fixtures>({
     }
   },
 });
+
+export async function insertArtist(name: string, ownerId: string) {
+  const { data } = await adminClient
+    .from("artists")
+    .insert({ name, slug: "", added_by: ownerId })
+    .select("id, name")
+    .single()
+    .throwOnError();
+  return data;
+}
+
+export async function deleteArtist(id: string) {
+  await adminClient.from("artists").delete().eq("id", id).throwOnError();
+}
+
+/** Removes every artist with this name, archived or not. */
+export async function deleteArtistsNamed(name: string) {
+  await adminClient.from("artists").delete().eq("name", name).throwOnError();
+}

@@ -1,6 +1,10 @@
-import { expect, type Locator, type Page } from "@playwright/test";
-import { test, uniqueName } from "../fixtures/adminDashboard";
+import { expect, mergeTests, type Locator, type Page } from "@playwright/test";
+import { test as setsTest } from "../fixtures/sets";
+import { test as usersTest } from "../fixtures/users";
+import { uniqueName } from "../utils/uniqueName";
 import { waitForWrite } from "./helpers/restWrites";
+
+const test = mergeTests(usersTest, setsTest);
 
 test.describe("Admin dashboard: sets", () => {
   test("creates a set that signed-out visitors see on the public sets page", async ({

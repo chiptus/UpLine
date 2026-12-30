@@ -1,26 +1,7 @@
 import { adminClient } from "./supabaseAdmin";
+import { deleteArtistsNamed, insertArtist } from "./artistRows";
 
 export type TestEdition = Awaited<ReturnType<typeof insertEdition>>;
-export type TestSet = { id: string; name: string };
-
-export async function insertArtist(name: string, ownerId: string) {
-  const { data } = await adminClient
-    .from("artists")
-    .insert({ name, slug: "", added_by: ownerId })
-    .select("id, name")
-    .single()
-    .throwOnError();
-  return data;
-}
-
-export async function deleteArtist(id: string) {
-  await adminClient.from("artists").delete().eq("id", id).throwOnError();
-}
-
-/** Removes every artist with this name, archived or not. */
-export async function deleteArtistsNamed(name: string) {
-  await adminClient.from("artists").delete().eq("name", name).throwOnError();
-}
 
 /**
  * A published festival with one edition, two stages and one artist, in UTC so
@@ -159,43 +140,4 @@ export async function deleteEdition(edition: TestEdition) {
     .delete()
     .eq("id", edition.festivalId)
     .throwOnError();
-}
-
-/** A music set by the edition's artist; pass null times for an untimed set. */
-export async function insertSet(
-  edition: TestEdition,
-  {
-    name,
-    stageId,
-    start,
-    end,
-  }: {
-    name: string;
-    stageId: string;
-    start: string | null;
-    end: string | null;
-  },
-): Promise<TestSet> {
-  const { data: set } = await adminClient
-    .from("sets")
-    .insert({
-      name,
-      slug: "",
-      set_type: "music",
-      festival_edition_id: edition.editionId,
-      stage_id: stageId,
-      time_start: start,
-      time_end: end,
-      created_by: edition.ownerId,
-    })
-    .select("id, name")
-    .single()
-    .throwOnError();
-
-  await adminClient
-    .from("set_artists")
-    .insert({ set_id: set.id, artist_id: edition.artist.id })
-    .throwOnError();
-
-  return set;
 }

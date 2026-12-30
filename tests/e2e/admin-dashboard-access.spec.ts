@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { test } from "../fixtures/adminDashboard";
+import { test } from "../fixtures/users";
 
 const ADMIN_TABS = ["Artists", "Festival Management"];
 const SUPER_ADMIN_TABS = ["Analytics", "Admin Roles"];

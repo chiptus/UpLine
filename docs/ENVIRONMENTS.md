@@ -21,22 +21,15 @@ The frontend reads `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` from yo
 
 ## GitHub Actions config
 
-Settings → Secrets and variables → Actions.
+Add these to both the `staging` and `production` environments (Settings → Environments), with that project's own value. Don't add them at repository level: a job whose environment lacks one would silently use the repository's.
 
-**Variables:**
+| Name                    | Kind     | Source                                                                      |
+| ----------------------- | -------- | --------------------------------------------------------------------------- |
+| `PROJECT_REF`           | Variable | Project Settings → General                                                  |
+| `SUPABASE_ACCESS_TOKEN` | Secret   | https://supabase.com/dashboard/account/tokens, scoped to that project alone |
+| `DB_PASSWORD`           | Secret   | Project Settings → Database                                                 |
 
-| Name                  | Value                     |
-| --------------------- | ------------------------- |
-| `PROD_PROJECT_REF`    | `qssmazlqrmxiudxckxvi`    |
-| `STAGING_PROJECT_REF` | the staging project's ref |
-
-**Secrets:**
-
-| Name                    | Source                                        |
-| ----------------------- | --------------------------------------------- |
-| `SUPABASE_ACCESS_TOKEN` | https://supabase.com/dashboard/account/tokens |
-| `PROD_DB_PASSWORD`      | Project Settings → Database                   |
-| `STAGING_DB_PASSWORD`   | Same, on the staging project                  |
+The token needs read access to Project settings, API keys, API key secrets and Connection pooling, and write access to Edge Functions. The staging one also needs read access to Database, to generate types. Without Connection pooling, `supabase link` still reports success, but `db push` then fails with "IPv6 is not supported".
 
 Add a **required-reviewer** rule to the `production` GitHub environment (Settings → Environments → production) so prod migrations pause for approval.
 

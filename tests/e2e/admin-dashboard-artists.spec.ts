@@ -1,6 +1,10 @@
-import { expect, type Page } from "@playwright/test";
-import { test, uniqueName } from "../fixtures/adminDashboard";
+import { expect, mergeTests, type Page } from "@playwright/test";
+import { test as artistsTest } from "../fixtures/artists";
+import { test as usersTest } from "../fixtures/users";
+import { uniqueName } from "../utils/uniqueName";
 import { recordWrites, waitForWrite } from "./helpers/restWrites";
+
+const test = mergeTests(usersTest, artistsTest);
 
 test.describe("Admin dashboard: artists", () => {
   test("creates an artist that is still listed after a reload", async ({

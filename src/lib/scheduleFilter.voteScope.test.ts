@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { filterScheduleDays } from "./scheduleFilter";
-import { baseCriteria, makeDay, makeSet } from "./scheduleFilter.testUtils";
-
-const TIMEZONE = "Europe/Lisbon";
+import {
+  baseCriteria,
+  makeDay,
+  makeSet,
+  TIMEZONE,
+} from "./scheduleFilter.testUtils";
 
 describe("filterScheduleDays", () => {
-  describe("vote-type predicate (my-vote chips)", () => {
+  describe("vote-type predicate: vote scope", () => {
     it("excludes a set missing from the votes map entirely", () => {
       const days = [
         makeDay({

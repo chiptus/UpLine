@@ -1,6 +1,8 @@
 import type { ScheduleFilterCriteria } from "./scheduleFilter";
 import type { ScheduleDay, ScheduleSet } from "@/hooks/useScheduleData";
 
+export const TIMEZONE = "Europe/Lisbon";
+
 export function makeSet(overrides: Partial<ScheduleSet> = {}): ScheduleSet {
   return {
     id: "set-1",

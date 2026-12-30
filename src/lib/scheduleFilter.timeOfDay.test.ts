@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { filterScheduleDays } from "./scheduleFilter";
-import { baseCriteria, makeDay, makeSet } from "./scheduleFilter.testUtils";
-
-const TIMEZONE = "Europe/Lisbon";
+import {
+  baseCriteria,
+  makeDay,
+  makeSet,
+  TIMEZONE,
+} from "./scheduleFilter.testUtils";
 
 describe("filterScheduleDays", () => {
   describe("time-of-day predicate (festival timezone buckets)", () => {

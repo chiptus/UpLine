@@ -3,6 +3,7 @@ import { test } from "../fixtures/users";
 
 const ADMIN_TABS = ["Artists", "Festival Management"];
 const SUPER_ADMIN_TABS = ["Analytics", "Admin Roles"];
+const SUPER_ADMIN_PATHS = ["/admin/analytics", "/admin/admins"];
 
 test.describe("Admin dashboard: who gets in", () => {
   test("a signed-out visitor is sent home without seeing the admin tabs", async ({
@@ -31,25 +32,45 @@ test.describe("Admin dashboard: who gets in", () => {
     expect(await adminTabsEverShown(page)).toBe(false);
   });
 
-  // Fails on main: the admin layout shows the super admin tabs to every
-  // admin. Re-enabled with the fix in https://github.com/chiptus/UpLine/pull/561.
-  test.fixme(
-    "an admin sees the admin tabs but not the super admin ones",
-    async ({ adminPage: page }) => {
-      await page.goto("/admin/artists");
+  test("an admin sees the admin tabs but not the super admin ones", async ({
+    adminPage: page,
+  }) => {
+    await page.goto("/admin/artists");
 
-      for (const name of ADMIN_TABS) {
-        await expect(
-          page.getByRole("tab", { name, exact: true }),
-        ).toBeVisible();
-      }
-      for (const name of SUPER_ADMIN_TABS) {
-        await expect(page.getByRole("tab", { name, exact: true })).toHaveCount(
-          0,
-        );
-      }
-    },
-  );
+    for (const name of ADMIN_TABS) {
+      await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+    }
+    for (const name of SUPER_ADMIN_TABS) {
+      await expect(page.getByRole("tab", { name, exact: true })).toHaveCount(0);
+    }
+  });
+
+  for (const path of SUPER_ADMIN_PATHS) {
+    test(`an admin opening ${path} is sent to the artists page`, async ({
+      adminPage: page,
+    }) => {
+      await page.goto(path);
+
+      await expect(page).toHaveURL((url) => url.pathname === "/admin/artists");
+      await expect(
+        page.getByRole("tab", { name: "Artists", exact: true }),
+      ).toHaveAttribute("aria-selected", "true");
+    });
+  }
+
+  test("a super admin sees every tab and can open the super admin pages", async ({
+    superAdminPage: page,
+  }) => {
+    await page.goto("/admin/artists");
+    for (const name of [...ADMIN_TABS, ...SUPER_ADMIN_TABS]) {
+      await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+    }
+
+    for (const path of SUPER_ADMIN_PATHS) {
+      await page.goto(path);
+      await expect(page).toHaveURL((url) => url.pathname === path);
+    }
+  });
 });
 
 /**

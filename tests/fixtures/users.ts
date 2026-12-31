@@ -7,6 +7,8 @@ import { adminClient } from "../utils/supabaseAdmin";
 type Fixtures = {
   /** `page`, signed in as a fresh user with the `admin` role. */
   adminPage: Page;
+  /** `page`, signed in as a fresh user with the `super_admin` role. */
+  superAdminPage: Page;
   /** `page`, signed in as a fresh user with no admin role. */
   voterPage: Page;
 };
@@ -16,6 +18,10 @@ export const test = base.extend<Fixtures>({
     await signInAsNewUser(page, "admin", provide);
   },
 
+  superAdminPage: async ({ page }, provide) => {
+    await signInAsNewUser(page, "super_admin", provide);
+  },
+
   voterPage: async ({ page }, provide) => {
     await signInAsNewUser(page, null, provide);
   },
@@ -23,7 +29,7 @@ export const test = base.extend<Fixtures>({
 
 async function signInAsNewUser(
   page: Page,
-  role: "admin" | null,
+  role: "admin" | "super_admin" | null,
   provide: (page: Page) => Promise<void>,
 ) {
   const email = generateTestEmail(`${role ?? "voter"}-${uniqueSuffix()}`);

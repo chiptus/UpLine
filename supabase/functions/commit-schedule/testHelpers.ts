@@ -1,7 +1,8 @@
-// Integration tests for commit-schedule, shared by the commit-schedule*.test.ts files.
-// Run against a local Supabase instance: deno test --allow-env --allow-net
+// Shared setup for the commit-schedule*.test.ts integration tests.
+// Run them from this directory against a local Supabase instance:
+// deno test --allow-env --allow-net --allow-read
 //
-// These tests require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars.
+// They require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars.
 // They test the commit_schedule RPC directly, which is the meaningful logic layer.
 // The Edge Function itself is a thin auth + dispatch wrapper.
 
@@ -41,7 +42,7 @@ export async function getTestUserId(
   return data.user_id;
 }
 
-/** Fetches a fresh watermark for the edition, used right before each commit_schedule call so unrelated setup inserts above don't go stale. */
+/** Fetches a fresh watermark for the edition, used right before each commit_schedule call so a test's own setup inserts don't make it stale. */
 export async function getWatermark(
   db: ReturnType<typeof adminClient>,
   editionId: string,

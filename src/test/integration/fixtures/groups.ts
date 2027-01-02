@@ -2,13 +2,16 @@ import { registerCleanup, testSupabase } from "../harness";
 import { SEEDED_USER_ID } from "./constants";
 
 /** Disposable group, created by `createdBy`. Self-cleans (cascades to its members). */
-export async function createGroup(createdBy: string): Promise<string> {
+export async function createGroup(
+  createdBy: string,
+  { name }: { name?: string } = {},
+): Promise<string> {
   const suffix = crypto.randomUUID();
 
   const { data: group, error } = await testSupabase
     .from("groups")
     .insert({
-      name: `Scratch Group ${suffix}`,
+      name: name ?? `Scratch Group ${suffix}`,
       slug: `scratch-group-${suffix}`,
       created_by: createdBy,
     })

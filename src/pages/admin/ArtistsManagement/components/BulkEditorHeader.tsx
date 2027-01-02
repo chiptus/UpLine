@@ -32,6 +32,7 @@ export function BulkEditorHeader({ onAddArtist }: BulkEditorHeaderProps) {
 
           <Button
             onClick={onAddArtist}
+            aria-label="Add Artist"
             size="sm"
             className="bg-accent text-accent-foreground hover:bg-accent-hover"
           >

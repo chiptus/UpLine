@@ -6,6 +6,8 @@ interface Artist {
 }
 
 interface ArtistMultiSelectProps {
+  /** Set by `FormControl`, so the field's label names the picker. */
+  id?: string;
   artists: Artist[];
   value: string[];
   onValueChange: (value: string[]) => void;
@@ -15,6 +17,7 @@ interface ArtistMultiSelectProps {
 }
 
 export function ArtistMultiSelect({
+  id,
   artists,
   value,
   onValueChange,
@@ -24,6 +27,7 @@ export function ArtistMultiSelect({
 }: ArtistMultiSelectProps) {
   return (
     <MultiSelect
+      id={id}
       options={artists}
       value={value}
       onValueChange={onValueChange}

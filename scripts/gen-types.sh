@@ -17,7 +17,11 @@ case "${1:-}" in
     supabase gen types typescript --local | tee "$APP_TYPES" > "$EDGE_TYPES"
     ;;
   --linked)
-    supabase gen types typescript --linked | tee "$APP_TYPES" > "$EDGE_TYPES"
+    # Not `--linked`: that also creates a database login role, so the CI token
+    # would need write access to Database. By id, read access is enough,
+    # but the schemas have to be named or graphql_public is left out.
+    LINKED_ID="$(cat supabase/.temp/project-ref)"
+    supabase gen types typescript --project-id "$LINKED_ID" --schema public,graphql_public | tee "$APP_TYPES" > "$EDGE_TYPES"
     ;;
   *)
     supabase gen types typescript --project-id "$PROJECT_ID" | tee "$APP_TYPES" > "$EDGE_TYPES"
